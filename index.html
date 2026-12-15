@@ -224,11 +224,11 @@ function convert(){
  const viewW=boardsX*boardW,viewH=boardsY*boardH;
  const offsetX=Math.floor((viewW-finalW)/2),offsetY=Math.floor((viewH-finalH)/2);
  const canvas=$('grid');canvas.width=viewW*cell;canvas.height=viewH*cell;const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
- ctx.fillStyle='#f8f9fc';ctx.fillRect(0,0,canvas.width,canvas.height);
- // Desenha os pinos livres do pegboard ao fundo.
- for(let py=0;py<viewH;py++)for(let px=0;px<viewW;px++){
-  if(cell>=10){ctx.strokeStyle='#0000000d';ctx.lineWidth=1;ctx.strokeRect(px*cell+.5,py*cell+.5,cell-1,cell-1);}
-  ctx.fillStyle='#cfd6e2';ctx.beginPath();ctx.arc((px+.5)*cell,(py+.5)*cell,Math.max(1,cell*.13),0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
+ // Grade uniforme do pegboard ao fundo, igual às células brancas.
+ if(cell>=10){
+  ctx.strokeStyle='#00000022';ctx.lineWidth=1;
+  for(let py=0;py<viewH;py++)for(let px=0;px<viewW;px++){ctx.strokeRect(px*cell+.5,py*cell+.5,cell-1,cell-1);}
  }
  const counts=new Map();const coords=new Map();
  for(let y=0;y<finalH;y++)for(let x=0;x<finalW;x++){
