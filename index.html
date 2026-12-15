@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Art → Hama Beads</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#202532;background:#f4f6fa}
+*{box-sizing:border-box}body{margin:0;padding:22px}.wrap{max-width:1200px;margin:auto}
+h1{margin:0 0 6px;font-size:26px}.sub{color:#657084;margin:0 0 20px}
+.panel{background:white;border:1px solid #e1e6ef;border-radius:14px;padding:18px;margin:14px 0;box-shadow:0 2px 8px #18243a08}
+.settings-panel{padding:20px}.settings-section{min-width:0}.upload-section{padding-bottom:18px;border-bottom:1px solid #e8ebf1}.section-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px}.section-heading b{display:block;font-size:14px}.section-heading small{display:block;margin-top:2px}.step{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#eaf0fc;color:#2459c4;font-weight:750;flex:none}.settings-columns{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:18px 0}.settings-columns>.settings-section+ .settings-section{border-left:1px solid #e8ebf1;padding-left:22px}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.settings-footer{display:flex;align-items:center;justify-content:flex-end;gap:14px;padding-top:16px;border-top:1px solid #e8ebf1}.settings-footer button{min-width:190px}
+label{display:block;font-weight:650;font-size:13px;margin-bottom:6px}
+input,select,button,textarea{font:inherit}input[type=number],select,input[type=file],textarea{width:100%;padding:9px;border:1px solid #ccd4e0;border-radius:8px;background:white}
+button{border:0;border-radius:8px;padding:10px 14px;background:#2459c4;color:white;font-weight:650;cursor:pointer}
+button.secondary{background:#e9eef8;color:#263a60}button:disabled{opacity:.45;cursor:not-allowed}
+small,.hint{color:#697589;font-size:12px}.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{background:#f1f4fa;padding:10px 13px;border-radius:9px;min-width:125px}.stat b{display:block;font-size:19px}
+.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:16px}
+.preview{overflow:hidden;width:fit-content;max-width:100%;background:#f8f9fc;border:1px solid #e0e5ed;border-radius:10px;padding:10px}
+canvas{image-rendering:pixelated;display:block;max-width:100%;max-height:68vh;width:auto;height:auto;background:white}
+.palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px}
+.swatch{display:flex;align-items:center;gap:8px;border:1px solid #e2e6ed;border-radius:8px;padding:8px;font-size:13px}
+.chip{width:25px;height:25px;border:1px solid #0002;border-radius:5px;flex:none}
+textarea{min-height:130px;font-family:ui-monospace,monospace;font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:8px;border-bottom:1px solid #e8ebf1}th{background:#f5f7fb;position:sticky;top:0}
+.tablewrap{max-height:330px;overflow:auto}.warn{background:#fff7e8;border:1px solid #f2dfb8;border-radius:8px;padding:10px;color:#76551b;font-size:13px}
+@media(max-width:800px){body{padding:12px}.layout{grid-template-columns:1fr}.settings-columns{grid-template-columns:1fr;gap:18px}.settings-columns>.settings-section+ .settings-section{border-left:0;border-top:1px solid #e8ebf1;padding:18px 0 0}.settings-footer{align-items:stretch;flex-direction:column}.settings-footer>div{width:100%}.settings-footer button{width:100%}}
+@media(max-width:480px){.field-grid{grid-template-columns:1fr}.settings-panel{padding:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Pixel Art → Hama Beads</h1>
+<p class="sub">Converta uma imagem em uma grade de montagem, com cores, códigos, quantidades e dimensões físicas.</p>
+
+<section class="panel settings-panel">
+ <div class="settings-section upload-section">
+  <div class="section-heading"><span class="step">1</span><div><b>Imagem de referência</b><small>Selecione a pixel art que deseja transformar em Hama Beads.</small></div></div>
+  <input id="file" type="file" accept="image/*">
+ </div>
+ <div class="settings-columns">
+  <div class="settings-section">
+   <div class="section-heading"><span class="step">2</span><div><b>Área máxima do projeto</b><small>Limite de tamanho da arte antes da ampliação.</small></div></div>
+   <div class="field-grid">
+    <div><label for="width">Largura máxima (peças)</label><input id="width" type="number" min="1" max="300" value="52"></div>
+    <div><label for="maxH">Altura máxima (peças)</label><input id="maxH" type="number" min="1" max="300" value="52"></div>
+    <div style="grid-column:1/-1"><label for="scale">Multiplicador de tamanho</label><input id="scale" type="number" min="1" max="20" value="1"><small>1x = 1 pixel por bead; 2x = 2 × 2 beads por pixel.</small></div>
+    <div style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;font-weight:600;margin:0;cursor:pointer"><input id="autoGrid" type="checkbox" checked style="width:auto">Detectar grade da pixel art automaticamente (1 pixel = 1 bead)</label><small id="gridDetectInfo" style="display:block;margin-top:4px"></small></div>
+   </div>
+  </div>
+  <div class="settings-section">
+   <div class="section-heading"><span class="step">3</span><div><b>Tamanho do pegboard</b><small>Cada placa mede 14 × 14 cm e comporta uma grade de 52 × 52 beads.</small></div></div>
+   <div class="field-grid">
+    <div><label for="boardW">Largura (beads)</label><input id="boardW" type="number" min="1" max="200" value="52"></div>
+    <div><label for="boardH">Altura (beads)</label><input id="boardH" type="number" min="1" max="200" value="52"></div>
+   </div>
+  </div>
+ </div>
+ <div class="settings-footer">
+  <button id="convert" disabled>Converter imagem</button>
+ </div>
+</section>
+
+<section class="panel">
+ <div class="stats">
+  <div class="stat"><small>Grade final</small><b id="dimensions">—</b></div>
+  <div class="stat"><small>Peças necessárias</small><b id="total">—</b></div>
+  <div class="stat"><small>Largura física</small><b id="physicalW">—</b></div>
+  <div class="stat"><small>Altura física</small><b id="physicalH">—</b></div>
+  <div class="stat"><small>Placas necessárias</small><b id="boardCount">—</b></div>
+  <div class="stat"><small>Distribuição</small><b id="boardLayout">—</b></div>
+ </div>
+ <p class="hint">Na escala 1x, cada pixel original corresponde a 1 bead. A imagem só é reduzida se ultrapassar a área máxima; ela não é ampliada automaticamente. Cada pegboard mede 14 × 14 cm e comporta 52 × 52 beads.</p>
+</section>
+
+<div class="layout">
+ <section class="panel">
+  <h3>Prévia do projeto</h3>
+  <div class="preview"><canvas id="grid"></canvas></div>
+  <p class="hint">Passe o mouse sobre uma célula para consultar sua posição e cor. Em telas pequenas, deslize para visualizar a grade.</p>
+  <p id="hoverInfo" class="hint">Nenhuma célula selecionada.</p>
+  <button id="download" class="secondary" disabled>Baixar grade como PNG</button>
+ </section>
+ <section class="panel">
+  <h3>Resumo de cores</h3>
+  <div id="summary" class="hint">Importe uma imagem e clique em Converter.</div>
+  <div style="margin-top:14px"><button id="csv" class="secondary" disabled>Baixar lista de peças (CSV)</button></div>
+ </section>
+</div>
+
+<section class="panel">
+ <h3>Tabela de cores / códigos</h3>
+ <p class="hint">Edite a tabela para inserir as cores reais da sua coleção. Formato: CÓDIGO;#HEX;NOME opcional. O conversor escolhe a cor mais próxima por RGB.</p>
+ <textarea id="paletteText" spellcheck="false">G00;#174B2A;Verde escuro
+G02;#2F7D32;Verde
+G05;#79B947;Verde claro
+YG;#B5C94A;Amarelo esverdeado
+BG;#168C83;Azul esverdeado
+B02;#164A9B;Azul escuro
+B05;#287BC1;Azul
+LB;#80C5E8;Azul claro
+C00;#454B52;Cinza escuro
+C02;#858B91;Cinza
+C05;#C8CDD2;Cinza claro
+R02;#C62828;Vermelho
+R05;#EF6B73;Rosa avermelhado
+Y02;#F4D323;Amarelo
+Y05;#F6A928;Laranja
+BR;#75462E;Marrom
+W;#FFFFFF;Branco
+BK;#171717;Preto</textarea>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button id="applyPalette" class="secondary">Aplicar tabela de cores</button><span id="paletteStatus" class="hint"></span></div>
+ <p class="warn" style="margin-top:14px">A tabela acima é apenas um ponto de partida ilustrativo, não uma tabela oficial Hama nem uma equivalência validada com marcas de canetas. Substitua os códigos e HEX pelos da tabela que você utiliza para obter correspondências confiáveis.</p>
+ <div id="paletteView" class="palette" style="margin-top:12px"></div>
+</section>
+
+<section class="panel">
+ <h3>Posições das peças</h3>
+ <p class="hint">A lista informa cada cor e suas posições na grade final (coluna, linha), começando em 1 no canto superior esquerdo.</p>
+ <div class="tablewrap"><table><thead><tr><th>Código</th><th>Cor</th><th>Quantidade</th><th>Posições (X,Y)</th></tr></thead><tbody id="positions"></tbody></table></div>
+</section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let sourceImage=null, result=null, palette=[];
+function parsePalette(){
+ const lines=$('paletteText').value.split(/\r?\n/); const p=[];
+ for(const line of lines){if(!line.trim())continue;const parts=line.split(';').map(x=>x.trim());if(parts.length<2||!/^#[0-9a-f]{6}$/i.test(parts[1]))continue;p.push({code:parts[0],hex:parts[1].toUpperCase(),name:parts[2]||parts[0],rgb:hexRgb(parts[1])});}
+ return p;
+}
+function hexRgb(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));}
+function renderPalette(){palette=parsePalette();$('paletteView').innerHTML=palette.map(c=>`<div class="swatch"><span class="chip" style="background:${c.hex}"></span><span><b>${esc(c.code)}</b><br><small>${esc(c.name)} · ${c.hex}</small></span></div>`).join('');$('paletteStatus').textContent=`${palette.length} cores carregadas.`;}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('applyPalette').onclick=()=>{renderPalette();if(sourceImage)convert();};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{sourceImage=img;$('convert').disabled=false;$('width').value=$('boardW').value||52;convert();};img.src=URL.createObjectURL(f);};
+$('convert').onclick=convert;
+['width','maxH','scale','boardW','boardH','autoGrid'].forEach(id=>$(id).addEventListener('change',()=>{if(sourceImage)convert();}));
+function nearest(rgb){let best=null,dist=Infinity;for(const c of palette){const d=(rgb[0]-c.rgb[0])**2+(rgb[1]-c.rgb[1])**2+(rgb[2]-c.rgb[2])**2;if(d<dist){dist=d;best=c;}}return best;}
+function detectPixelGrid(img){
+ const W=img.naturalWidth,H=img.naturalHeight;
+ if(W<8||H<8)return null;
+ const c=document.createElement('canvas');c.width=W;c.height=H;
+ const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
+ const d=ctx.getImageData(0,0,W,H).data;
+ const colDiff=new Float64Array(W),rowDiff=new Float64Array(H);
+ let totalCol=0,totalRow=0;
+ const stepY=Math.max(1,Math.floor(H/300)),stepX=Math.max(1,Math.floor(W/300));
+ for(let x=1;x<W;x++){
+  let sum=0;
+  for(let y=0;y<H;y+=stepY){const i=(y*W+x)*4,j=i-4;sum+=Math.abs(d[i]-d[j])+Math.abs(d[i+1]-d[j+1])+Math.abs(d[i+2]-d[j+2])+Math.abs(d[i+3]-d[j+3]);}
+  colDiff[x]=sum;totalCol+=sum;
+ }
+ for(let y=1;y<H;y++){
+  let sum=0;
+  for(let x=0;x<W;x+=stepX){const i=(y*W+x)*4,j=((y-1)*W+x)*4;sum+=Math.abs(d[i]-d[j])+Math.abs(d[i+1]-d[j+1])+Math.abs(d[i+2]-d[j+2])+Math.abs(d[i+3]-d[j+3]);}
+  rowDiff[y]=sum;totalRow+=sum;
+ }
+ if(totalCol<=0||totalRow<=0)return null;
+ const minCols=4,maxCols=Math.min(Math.floor(W/2),300);
+ let best=null,bestScore=0;
+ const candidates=[];
+ for(let cols=minCols;cols<=maxCols;cols++){
+  const sX=W/cols,rows=Math.round(H/sX);
+  if(rows<4||rows>300)continue;
+  const sY=H/rows;
+  if(Math.abs(sX-sY)/sX>0.06)continue;
+  let capX=0;
+  for(let k=1;k<cols;k++){const gx=Math.round(k*sX);let m=0;for(let dx=-1;dx<=1;dx++){const p=gx+dx;if(p>=1&&p<W&&colDiff[p]>m)m=colDiff[p];}capX+=m;}
+  let capY=0;
+  for(let k=1;k<rows;k++){const gy=Math.round(k*sY);let m=0;for(let dy=-1;dy<=1;dy++){const p=gy+dy;if(p>=1&&p<H&&rowDiff[p]>m)m=rowDiff[p];}capY+=m;}
+  const ratio=(capX/totalCol+capY/totalRow)/2;
+  const randomBase=Math.min(0.9,(3*cols/W+3*rows/H)/2);
+  if(ratio>Math.max(0.45,randomBase*2.2)){
+   candidates.push({cols,rows,sX,sY,ratio});
+   if(ratio>bestScore){bestScore=ratio;best={cols,rows,sX,sY,ratio};}
+  }
+ }
+ if(!best)return null;
+ // Escolhe a menor grade que captura praticamente toda a energia dos picos (evita subdividir cada pixel em 2x2).
+ const chosen=candidates.find(c=>c.ratio>=bestScore*0.92)||best;
+ return {cols:chosen.cols,rows:chosen.rows,sX:chosen.sX,sY:chosen.sY,data:d,W,H};
+}
+function convert(){
+ if(!sourceImage)return;if(!palette.length)renderPalette();if(!palette.length){alert('Adicione pelo menos uma cor válida à tabela.');return;}
+ const scale=Math.max(1,Math.min(20,parseInt($('scale').value)||1));
+ const boardW=Math.max(1,parseInt($('boardW').value)||52);
+ const boardH=Math.max(1,parseInt($('boardH').value)||52);
+ const requestedW=Math.max(1,Math.min(300,parseInt($('width').value)||52));
+ const requestedH=Math.max(1,Math.min(300,parseInt($('maxH').value)||52));
+ const detected=$('autoGrid').checked?detectPixelGrid(sourceImage):null;
+ const srcW=detected?detected.cols:sourceImage.naturalWidth;
+ const srcH=detected?detected.rows:sourceImage.naturalHeight;
+ const fit=Math.min(1,requestedW/srcW,requestedH/srcH);
+ const w=Math.max(1,Math.floor(srcW*fit));
+ const h=Math.max(1,Math.floor(srcH*fit));
+ $('gridDetectInfo').textContent=detected
+  ?`Grade detectada: ${detected.cols} × ${detected.rows} pixels (cada pixel ≈ ${detected.sX.toFixed(1)} px).`
+  :($('autoGrid').checked?'Nenhuma ampliação de pixel detectada; usando resolução original até o limite máximo.':'Detecção automática desativada.');
+ const base=[];
+ if(detected&&fit===1){
+  // Amostra o centro exato de cada célula detectada para evitar bordas anti-aliased.
+  const d=detected.data,W=detected.W,H=detected.H;
+  for(let y=0;y<h;y++){const row=[];const py=Math.min(H-1,Math.floor((y+0.5)*detected.sY));for(let x=0;x<w;x++){const px=Math.min(W-1,Math.floor((x+0.5)*detected.sX));const i=(py*W+px)*4;const a=d[i+3]/255;const rgb=[0,1,2].map(k=>Math.round(d[i+k]*a+255*(1-a)));row.push(nearest(rgb));}base.push(row);}
+ }else if(detected){
+  // Se exceder a área máxima, primeiro extrai a grade 1:1 limpa e depois reduz para caber.
+  const clean=document.createElement('canvas');clean.width=detected.cols;clean.height=detected.rows;
+  const cctx=clean.getContext('2d');const imgData=cctx.createImageData(detected.cols,detected.rows);
+  const d=detected.data,W=detected.W,H=detected.H;
+  for(let y=0;y<detected.rows;y++){const py=Math.min(H-1,Math.floor((y+0.5)*detected.sY));for(let x=0;x<detected.cols;x++){const px=Math.min(W-1,Math.floor((x+0.5)*detected.sX));const si=(py*W+px)*4,di=(y*detected.cols+x)*4;imgData.data[di]=d[si];imgData.data[di+1]=d[si+1];imgData.data[di+2]=d[si+2];imgData.data[di+3]=d[si+3];}}
+  cctx.putImageData(imgData,0,0);
+  const temp=document.createElement('canvas');temp.width=w;temp.height=h;
+  const tctx=temp.getContext('2d',{willReadFrequently:true});tctx.imageSmoothingEnabled=false;tctx.drawImage(clean,0,0,w,h);
+  const pixels=tctx.getImageData(0,0,w,h).data;
+  for(let y=0;y<h;y++){const row=[];for(let x=0;x<w;x++){const i=(y*w+x)*4;const a=pixels[i+3]/255;const rgb=[0,1,2].map(k=>Math.round(pixels[i+k]*a+255*(1-a)));row.push(nearest(rgb));}base.push(row);}
+ }else{
+  const temp=document.createElement('canvas');temp.width=w;temp.height=h;
+  const tctx=temp.getContext('2d',{willReadFrequently:true});tctx.imageSmoothingEnabled=false;tctx.drawImage(sourceImage,0,0,w,h);
+  const pixels=tctx.getImageData(0,0,w,h).data;
+  for(let y=0;y<h;y++){const row=[];for(let x=0;x<w;x++){const i=(y*w+x)*4;const a=pixels[i+3]/255;const rgb=[0,1,2].map(k=>Math.round(pixels[i+k]*a+255*(1-a)));row.push(nearest(rgb));}base.push(row);}
+ }
+ const finalW=w*scale,finalH=h*scale;const cell=18;
+ const boardsX=Math.ceil(finalW/boardW),boardsY=Math.ceil(finalH/boardH);
+ // A prévia mostra a(s) placa(s) inteira(s) com o projeto centralizado no meio.
+ const viewW=boardsX*boardW,viewH=boardsY*boardH;
+ const offsetX=Math.floor((viewW-finalW)/2),offsetY=Math.floor((viewH-finalH)/2);
+ const canvas=$('grid');canvas.width=viewW*cell;canvas.height=viewH*cell;const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+ ctx.fillStyle='#f8f9fc';ctx.fillRect(0,0,canvas.width,canvas.height);
+ // Desenha os pinos livres do pegboard ao fundo.
+ for(let py=0;py<viewH;py++)for(let px=0;px<viewW;px++){
+  if(cell>=10){ctx.strokeStyle='#0000000d';ctx.lineWidth=1;ctx.strokeRect(px*cell+.5,py*cell+.5,cell-1,cell-1);}
+  ctx.fillStyle='#cfd6e2';ctx.beginPath();ctx.arc((px+.5)*cell,(py+.5)*cell,Math.max(1,cell*.13),0,Math.PI*2);ctx.fill();
+ }
+ const counts=new Map();const coords=new Map();
+ for(let y=0;y<finalH;y++)for(let x=0;x<finalW;x++){
+  const c=base[Math.floor(y/scale)][Math.floor(x/scale)];
+  const gx=offsetX+x,gy=offsetY+y;
+  ctx.fillStyle=c.hex;ctx.fillRect(gx*cell,gy*cell,cell,cell);
+  if(cell>=10){ctx.strokeStyle='#00000022';ctx.lineWidth=1;ctx.strokeRect(gx*cell+.5,gy*cell+.5,cell-1,cell-1);}
+  const key=c.code;if(!counts.has(key)){counts.set(key,{color:c,count:0});coords.set(key,[]);}counts.get(key).count++;coords.get(key).push(`${x+1},${y+1}`);
+ }
+ // Delimita os pegboards completos na prévia.
+ ctx.save();ctx.strokeStyle='#202532';ctx.lineWidth=Math.max(2,cell*.12);ctx.setLineDash([cell*.35,cell*.2]);
+ for(let x=boardW;x<viewW;x+=boardW){ctx.beginPath();ctx.moveTo(x*cell,0);ctx.lineTo(x*cell,viewH*cell);ctx.stroke();}
+ for(let y=boardH;y<viewH;y+=boardH){ctx.beginPath();ctx.moveTo(0,y*cell);ctx.lineTo(viewW*cell,y*cell);ctx.stroke();}
+ ctx.restore();
+ result={w:finalW,h:finalH,viewW,viewH,offsetX,offsetY,cell,counts,coords,scale,baseW:w,baseH:h,boardW,boardH,boardsX,boardsY};
+ $('dimensions').textContent=`${finalW} × ${finalH}`;$('total').textContent=(finalW*finalH).toLocaleString('pt-BR');
+ $('physicalW').textContent=`${(finalW*2.6/10).toFixed(2)} cm`;$('physicalH').textContent=`${(finalH*2.6/10).toFixed(2)} cm`;
+ $('boardCount').textContent=(boardsX*boardsY).toLocaleString('pt-BR');
+ $('boardLayout').textContent=`${boardsX} × ${boardsY}`;
+ $('summary').innerHTML=[...counts.values()].sort((a,b)=>b.count-a.count).map(v=>`<div class="swatch"><span class="chip" style="background:${v.color.hex}"></span><span><b>${esc(v.color.code)}</b><br><small>${v.count} peças · ${esc(v.color.name)}</small></span></div>`).join('');
+ $('positions').innerHTML=[...counts.entries()].sort((a,b)=>b[1].count-a[1].count).map(([code,v])=>`<tr><td><b>${esc(code)}</b></td><td><span class="chip" style="display:inline-block;vertical-align:middle;background:${v.color.hex}"></span> ${v.color.hex}</td><td>${v.count}</td><td>${coords.get(code).join(' · ')}</td></tr>`).join('');
+ $('download').disabled=false;$('csv').disabled=false;
+}
+$('grid').addEventListener('mousemove',e=>{if(!result)return;const r=e.target.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)*e.target.width/r.width/result.cell);const y=Math.floor((e.clientY-r.top)*e.target.height/r.height/result.cell);if(x<0||y<0||x>=result.viewW||y>=result.viewH)return;const ax=x-result.offsetX,ay=y-result.offsetY;if(ax<0||ay<0||ax>=result.w||ay>=result.h){$('hoverInfo').textContent=`Placa: coluna ${x+1}, linha ${y+1} (pino livre).`;return;}$('hoverInfo').textContent=`Arte: coluna ${ax+1}, linha ${ay+1} · Placa: coluna ${x+1}, linha ${y+1}.`;});
+$('download').onclick=()=>{const a=document.createElement('a');a.download='projeto-hamabeads.png';a.href=$('grid').toDataURL('image/png');a.click();};
+$('csv').onclick=()=>{if(!result)return;const rows=[['Codigo','Nome','HEX','Quantidade','Posicoes_XY']];for(const [code,v] of result.counts){rows.push([code,v.color.name,v.color.hex,v.count,result.coords.get(code).join(' | ')]);}const csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lista-hamabeads.csv';a.click();URL.revokeObjectURL(a.href);};
+renderPalette();
+</script>
+</body></html>
