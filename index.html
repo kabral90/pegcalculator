@@ -46,6 +46,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;p
     <div><label for="maxH">Altura máxima (peças)</label><input id="maxH" type="number" min="1" max="300" value="52"></div>
     <div style="grid-column:1/-1"><label for="scale">Multiplicador de tamanho</label><input id="scale" type="number" min="1" max="20" value="1"><small>1x = 1 pixel por bead; 2x = 2 × 2 beads por pixel.</small></div>
     <div style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;font-weight:600;margin:0;cursor:pointer"><input id="autoGrid" type="checkbox" checked style="width:auto">Detectar grade da pixel art automaticamente (1 pixel = 1 bead)</label><small id="gridDetectInfo" style="display:block;margin-top:4px"></small></div>
+    <div style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;font-weight:600;margin:0;cursor:pointer"><input id="ignoreBg" type="checkbox" checked style="width:auto">Ignorar fundo branco/transparente ao redor da arte</label><small style="display:block;margin-top:4px">O pegboard já é branco; mantém apenas o branco interno do desenho.</small></div>
    </div>
   </div>
   <div class="settings-section">
@@ -91,33 +92,270 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;p
 <section class="panel">
  <h3>Tabela de cores / códigos</h3>
  <p class="hint">Edite a tabela para inserir as cores reais da sua coleção. Formato: CÓDIGO;#HEX;NOME opcional. O conversor escolhe a cor mais próxima por RGB.</p>
- <textarea id="paletteText" spellcheck="false">G00;#174B2A;Verde escuro
-G02;#2F7D32;Verde
-G05;#79B947;Verde claro
-YG;#B5C94A;Amarelo esverdeado
-BG;#168C83;Azul esverdeado
-B02;#164A9B;Azul escuro
-B05;#287BC1;Azul
-LB;#80C5E8;Azul claro
-C00;#454B52;Cinza escuro
-C02;#858B91;Cinza
-C05;#C8CDD2;Cinza claro
-R02;#C62828;Vermelho
-R05;#EF6B73;Rosa avermelhado
-Y02;#F4D323;Amarelo
-Y05;#F6A928;Laranja
-BR;#75462E;Marrom
-W;#FFFFFF;Branco
-BK;#171717;Preto</textarea>
+ <textarea id="paletteText" spellcheck="false">H01;#EDEDED;Kit 1
+B08;#028D49;Kit 1
+B05;#4EAD30;Kit 1
+B03;#9DE0B0;Kit 1
+H02;#F5F5F5;Kit 1
+C08;#0253A7;Kit 1
+C05;#00AAEA;Kit 1
+C03;#95D5F7;Kit 1
+H03;#C8C8C8;Kit 1
+D07;#633C90;Kit 1
+D06;#8B6ABB;Kit 1
+D09;#CBB6EE;Kit 1
+H04;#989897;Kit 1
+F05;#D0020C;Kit 1
+E04;#EC5B87;Kit 1
+E02;#F4AFC4;Kit 1
+H05;#616161;Kit 1
+G07;#934C33;Kit 1
+G05;#F4952E;Kit 1
+G01;#F8D6BA;Kit 1
+H07;#050505;Kit 1
+A07;#F48033;Kit 1
+A06;#F49F2F;Kit 1
+A04;#F6EC56;Kit 1
+B12;#026137;Kit 2
+C11;#76C6C1;Kit 2
+C10;#02AAD5;Kit 2
+C02;#9FD4F3;Kit 2
+D03;#1156AB;Kit 2
+C07;#4D7CB1;Kit 2
+C06;#6392C8;Kit 2
+C13;#C6D9F5;Kit 2
+D15;#1A1A61;Kit 2
+D21;#4A226B;Kit 2
+D18;#845FA2;Kit 2
+D19;#D6C7DE;Kit 2
+E07;#B53B6B;Kit 2
+D13;#A12572;Kit 2
+E03;#E6B4C5;Kit 2
+E08;#F0D7DB;Kit 2
+F08;#B21416;Kit 2
+F13;#E47B4A;Kit 2
+A10;#F0A851;Kit 2
+A13;#F1CF99;Kit 2
+G08;#5E371F;Kit 2
+G13;#B58760;Kit 2
+G09;#D7B892;Kit 2
+A11;#F2DDB3;Kit 2
+B17;#95AD23;Kit 3
+B14;#C7E52D;Kit 3
+B18;#F5E22C;Kit 3
+A03;#F6EE71;Kit 3
+B07;#079A6F;Kit 3
+B19;#1CAD8C;Kit 3
+B10;#A5DBC1;Kit 3
+B20;#C5E1D3;Kit 3
+C16;#125498;Kit 3
+D02;#8791CB;Kit 3
+D11;#C4C3E9;Kit 3
+D16;#D5D2E8;Kit 3
+D14;#733174;Kit 3
+D20;#873B81;Kit 3
+D12;#CF9FC7;Kit 3
+D08;#E3CEEE;Kit 3
+E13;#9F0539;Kit 3
+E05;#C74A76;Kit 3
+E12;#F1A4B6;Kit 3
+E01;#F8D9C4;Kit 3
+F07;#820B21;Kit 3
+F10;#883813;Kit 3
+G03;#F5B785;Kit 3
+G02;#F1C192;Kit 3
+D05;#4D1B62;Kit 4
+E09;#A64D81;Kit 4
+E15;#F4CDD2;Kit 4
+E11;#F3DBCC;Kit 4
+E10;#9A266A;Kit 4
+E06;#D34C77;Kit 4
+F14;#ECB0B8;Kit 4
+E14;#F3CFB5;Kit 4
+F04;#BF2728;Kit 4
+F12;#E55D61;Kit 4
+F09;#E5787B;Kit 4
+F01;#F4A194;Kit 4
+F06;#9B2118;Kit 4
+F03;#E7593A;Kit 4
+F02;#F16A46;Kit 4
+A14;#F57D3D;Kit 4
+G17;#6D3E2C;Kit 4
+F11;#5C201F;Kit 4
+G14;#B59C86;Kit 4
+M06;#C0B4A6;Kit 4
+H06;#19191B;Kit 4
+M12;#746060;Kit 4
+M09;#C4AE96;Kit 4
+M05;#CACAB0;Kit 4
+C14;#A8D5EC;Kit 5
+H12;#EDECD0;Kit 5
+A01;#F5EAB4;Kit 5
+A15;#DDE265;Kit 5
+D17;#9CA7D5;Kit 5
+C01;#D8E4D2;Kit 5
+B13;#B8D072;Kit 5
+A05;#F6D14F;Kit 5
+D01;#6E8BC6;Kit 5
+B01;#D0EA60;Kit 5
+A08;#F4CC4F;Kit 5
+C04;#2DACCB;Kit 5
+B06;#4FB79B;Kit 5
+B02;#4B9B32;Kit 5
+A12;#E6A27E;Kit 5
+C17;#1C8DB2;Kit 5
+C15;#1E9FA2;Kit 5
+B04;#498138;Kit 5
+A09;#EC8A52;Kit 5
+C09;#2C4E88;Kit 5
+B15;#435B47;Kit 5
+B11;#646630;Kit 5
+G06;#BA9135;Kit 5
+M11;#72474E;Kit 6
+M10;#CDB2C4;Kit 6
+H10;#E1DDDC;Kit 6
+H08;#F6CAD9;Kit 6
+M03;#315C5D;Kit 6
+M02;#7A9487;Kit 6
+M01;#A9B9AF;Kit 6
+G15;#EBECDA;Kit 6
+G10;#C56D0B;Kit 6
+G12;#F5A955;Kit 6
+G11;#D3BC5C;Kit 6
+A02;#F5EABC;Kit 6
+M14;#9D362C;Kit 6
+M13;#AA583A;Kit 6
+G04;#B98A56;Kit 6
+H13;#E9D2B7;Kit 6
+M08;#8C4F55;Kit 6
+M07;#8A7D6E;Kit 6
+M04;#E2CFBD;Kit 6
+M15;#4F504B;Kit 6
+H11;#B4B8B7;Kit 6
+H14;#CCD3D3;Kit 6
+H09;#EAEAEA;Kit 6
+P23;#560F1F;Kit 7
+P04;#E86F63;Kit 7
+P07;#DF7656;Kit 7
+P18;#F1A89A;Kit 7
+P22;#CE7377;Kit 7
+P05;#D07418;Kit 7
+P17;#F58D10;Kit 7
+P16;#F6B221;Kit 7
+P21;#EDA9BB;Kit 7
+P15;#255236;Kit 7
+P06;#38A184;Kit 7
+P03;#8ACAA8;Kit 7
+P20;#F08FA8;Kit 7
+P14;#145590;Kit 7
+P13;#8BB6E7;Kit 7
+P12;#DAD9E5;Kit 7
+P19;#7E7A79;Kit 7
+P02;#9EA1A0;Kit 7
+P09;#CACBC5;Kit 7
+P01;#EDEDED;Kit 7
+P08;#D4BC46;Kit 7
+R12;#B7B8B8;Kit 7
+P11;#E9E6D3;Kit 7
+T01;#F0F0F0;Kit 7
+D10;#161051;Kit 8
+R09;#773785;Kit 8
+Y05;#DF4A9B;Kit 8
+P10;#D2C2DC;Kit 8
+R13;#4D4D4D;Kit 8
+R02;#D11763;Kit 8
+Y01;#EA7CA6;Kit 8
+R11;#E8E8E8;Kit 8
+Q05;#016152;Kit 8
+R01;#C00404;Kit 8
+R03;#E9721C;Kit 8
+Y02;#F5C4A3;Kit 8
+B09;#020403;Kit 8
+R10;#EBB510;Kit 8
+R04;#DEE41D;Kit 8
+Y03;#CED9AE;Kit 8
+C12;#233E6E;Kit 8
+R06;#2FA395;Kit 8
+R05;#419656;Kit 8
+Q02;#BBC880;Kit 8
+D04;#1D4284;Kit 8
+R07;#217392;Kit 8
+R08;#2D78A3;Kit 8
+Y04;#A6D1EB;Kit 8
+B24;#CFD370;Kit 9
+D23;#A0A0D3;Kit 9
+H17;#DDDDDD;Kit 9
+A22;#C9DC46;Kit 9
+A16;#F5E600;Kit 9
+E24;#CDBEDD;Kit 9
+H18;#ECDCBE;Kit 9
+A21;#C7D107;Kit 9
+A17;#F7C305;Kit 9
+E19;#C5B7D6;Kit 9
+H19;#EDD1D0;Kit 9
+F21;#E7A2BE;Kit 9
+A18;#F2BF10;Kit 9
+E18;#CEABD0;Kit 9
+E16;#F4CFCA;Kit 9
+F22;#F2A29A;Kit 9
+F24;#EE9CA4;Kit 9
+E17;#C4BDD8;Kit 9
+F16;#F0C4B2;Kit 9
+A19;#D77C23;Kit 9
+F23;#E29556;Kit 9
+E20;#D1CADA;Kit 9
+F17;#EBAF84;Kit 9
+H15;#6C6D81;Kit 10
+C22;#167D9A;Kit 10
+B26;#856F1E;Kit 10
+A26;#EFB507;Kit 10
+H20;#808185;Kit 10
+C23;#83A0B9;Kit 10
+B32;#69731E;Kit 10
+A25;#E7B121;Kit 10
+H23;#737367;Kit 10
+C24;#4F9EC8;Kit 10
+B31;#889F78;Kit 10
+A20;#F7DC08;Kit 10
+H22;#9F9DAA;Kit 10
+B28;#76B097;Kit 10
+B30;#C6D79F;Kit 10
+A23;#EFCAA5;Kit 10
+C28;#7990AF;Kit 10
+C25;#8EC6BC;Kit 10
+B27;#AEBAA2;Kit 10
+G18;#F2E1C0;Kit 10
+C21;#D3D6E0;Kit 10
+C27;#D4D6DC;Kit 10
+B29;#B1C46B;Kit 10
+H21;#EBE6DC;Kit 10
+H16;#352E2A;Kit 11
+D25;#1D3E98;Kit 11
+F25;#E93E36;Kit 11
+F15;#BA0205;Kit 11
+B23;#44482E;Kit 11
+D22;#4B3A9C;Kit 11
+F20;#E7BDBE;Kit 11
+F19;#B43224;Kit 11
+C18;#003047;Kit 11
+D24;#8A7FB7;Kit 11
+G19;#ECB004;Kit 11
+G20;#B45811;Kit 11
+B22;#065730;Kit 11
+C20;#0561AC;Kit 11
+F18;#ECA465;Kit 11
+E21;#DEBEC1;Kit 11
+C19;#196E83;Kit 11
+B21;#21726A;Kit 11
+G21;#DAAF89;Kit 11
+E22;#B97594;Kit 11
+C26;#379AB8;Kit 11
+B25;#7F938F;Kit 11
+E23;#97868C;Kit 11
+D26;#D3C9D8;Kit 11</textarea>
  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button id="applyPalette" class="secondary">Aplicar tabela de cores</button><span id="paletteStatus" class="hint"></span></div>
- <p class="warn" style="margin-top:14px">A tabela acima é apenas um ponto de partida ilustrativo, não uma tabela oficial Hama nem uma equivalência validada com marcas de canetas. Substitua os códigos e HEX pelos da tabela que você utiliza para obter correspondências confiáveis.</p>
+ <p class="warn" style="margin-top:14px">Tabela carregada com os 261 códigos únicos dos Kits 1 a 11 (Hama Beads 2,6 mm). Cada linha traz o código e o kit de origem.</p>
  <div id="paletteView" class="palette" style="margin-top:12px"></div>
-</section>
-
-<section class="panel">
- <h3>Posições das peças</h3>
- <p class="hint">A lista informa cada cor e suas posições na grade final (coluna, linha), começando em 1 no canto superior esquerdo.</p>
- <div class="tablewrap"><table><thead><tr><th>Código</th><th>Cor</th><th>Quantidade</th><th>Posições (X,Y)</th></tr></thead><tbody id="positions"></tbody></table></div>
 </section>
 </div>
 <script>
@@ -134,7 +372,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 $('applyPalette').onclick=()=>{renderPalette();if(sourceImage)convert();};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{sourceImage=img;$('convert').disabled=false;$('width').value=$('boardW').value||52;convert();};img.src=URL.createObjectURL(f);};
 $('convert').onclick=convert;
-['width','maxH','scale','boardW','boardH','autoGrid'].forEach(id=>$(id).addEventListener('change',()=>{if(sourceImage)convert();}));
+['width','maxH','scale','boardW','boardH','autoGrid','ignoreBg'].forEach(id=>$(id).addEventListener('change',()=>{if(sourceImage)convert();}));
 function nearest(rgb){let best=null,dist=Infinity;for(const c of palette){const d=(rgb[0]-c.rgb[0])**2+(rgb[1]-c.rgb[1])**2+(rgb[2]-c.rgb[2])**2;if(d<dist){dist=d;best=c;}}return best;}
 function detectPixelGrid(img){
  const W=img.naturalWidth,H=img.naturalHeight;
@@ -196,13 +434,11 @@ function convert(){
  $('gridDetectInfo').textContent=detected
   ?`Grade detectada: ${detected.cols} × ${detected.rows} pixels (cada pixel ≈ ${detected.sX.toFixed(1)} px).`
   :($('autoGrid').checked?'Nenhuma ampliação de pixel detectada; usando resolução original até o limite máximo.':'Detecção automática desativada.');
- const base=[];
+ const raw=[];
  if(detected&&fit===1){
-  // Amostra o centro exato de cada célula detectada para evitar bordas anti-aliased.
   const d=detected.data,W=detected.W,H=detected.H;
-  for(let y=0;y<h;y++){const row=[];const py=Math.min(H-1,Math.floor((y+0.5)*detected.sY));for(let x=0;x<w;x++){const px=Math.min(W-1,Math.floor((x+0.5)*detected.sX));const i=(py*W+px)*4;const a=d[i+3]/255;const rgb=[0,1,2].map(k=>Math.round(d[i+k]*a+255*(1-a)));row.push(nearest(rgb));}base.push(row);}
+  for(let y=0;y<h;y++){const row=[];const py=Math.min(H-1,Math.floor((y+0.5)*detected.sY));for(let x=0;x<w;x++){const px=Math.min(W-1,Math.floor((x+0.5)*detected.sX));const i=(py*W+px)*4;row.push([d[i],d[i+1],d[i+2],d[i+3]]);}raw.push(row);}
  }else if(detected){
-  // Se exceder a área máxima, primeiro extrai a grade 1:1 limpa e depois reduz para caber.
   const clean=document.createElement('canvas');clean.width=detected.cols;clean.height=detected.rows;
   const cctx=clean.getContext('2d');const imgData=cctx.createImageData(detected.cols,detected.rows);
   const d=detected.data,W=detected.W,H=detected.H;
@@ -211,13 +447,31 @@ function convert(){
   const temp=document.createElement('canvas');temp.width=w;temp.height=h;
   const tctx=temp.getContext('2d',{willReadFrequently:true});tctx.imageSmoothingEnabled=false;tctx.drawImage(clean,0,0,w,h);
   const pixels=tctx.getImageData(0,0,w,h).data;
-  for(let y=0;y<h;y++){const row=[];for(let x=0;x<w;x++){const i=(y*w+x)*4;const a=pixels[i+3]/255;const rgb=[0,1,2].map(k=>Math.round(pixels[i+k]*a+255*(1-a)));row.push(nearest(rgb));}base.push(row);}
+  for(let y=0;y<h;y++){const row=[];for(let x=0;x<w;x++){const i=(y*w+x)*4;row.push([pixels[i],pixels[i+1],pixels[i+2],pixels[i+3]]);}raw.push(row);}
  }else{
   const temp=document.createElement('canvas');temp.width=w;temp.height=h;
   const tctx=temp.getContext('2d',{willReadFrequently:true});tctx.imageSmoothingEnabled=false;tctx.drawImage(sourceImage,0,0,w,h);
   const pixels=tctx.getImageData(0,0,w,h).data;
-  for(let y=0;y<h;y++){const row=[];for(let x=0;x<w;x++){const i=(y*w+x)*4;const a=pixels[i+3]/255;const rgb=[0,1,2].map(k=>Math.round(pixels[i+k]*a+255*(1-a)));row.push(nearest(rgb));}base.push(row);}
+  for(let y=0;y<h;y++){const row=[];for(let x=0;x<w;x++){const i=(y*w+x)*4;row.push([pixels[i],pixels[i+1],pixels[i+2],pixels[i+3]]);}raw.push(row);}
  }
+ const bgMask=Array.from({length:h},()=>new Uint8Array(w));
+ if($('ignoreBg').checked){
+  const isBg=(x,y)=>{const p=raw[y][x];return p[3]<128||(p[0]>=238&&p[1]>=238&&p[2]>=238);};
+  const q=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   if(raw[y][x][3]<128)bgMask[y][x]=1;
+   if((x===0||x===w-1||y===0||y===h-1)&&isBg(x,y)&&!bgMask[y][x]){bgMask[y][x]=1;q.push([x,y]);}
+  }
+  for(let head=0;head<q.length;head++){
+   const [cx,cy]=q[head];
+   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const nx=cx+dx,ny=cy+dy;
+    if(nx>=0&&nx<w&&ny>=0&&ny<h&&!bgMask[ny][nx]&&isBg(nx,ny)){bgMask[ny][nx]=1;q.push([nx,ny]);}
+   }
+  }
+ }
+ const base=[];
+ for(let y=0;y<h;y++){const row=[];for(let x=0;x<w;x++){if(bgMask[y][x]){row.push(null);continue;}const p=raw[y][x];const a=p[3]/255;const rgb=[0,1,2].map(k=>Math.round(p[k]*a+255*(1-a)));row.push(nearest(rgb));}base.push(row);}
  const finalW=w*scale,finalH=h*scale;const cell=18;
  const boardsX=Math.ceil(finalW/boardW),boardsY=Math.ceil(finalH/boardH);
  // A prévia mostra a(s) placa(s) inteira(s) com o projeto centralizado no meio.
@@ -230,29 +484,29 @@ function convert(){
   ctx.strokeStyle='#00000022';ctx.lineWidth=1;
   for(let py=0;py<viewH;py++)for(let px=0;px<viewW;px++){ctx.strokeRect(px*cell+.5,py*cell+.5,cell-1,cell-1);}
  }
- const counts=new Map();const coords=new Map();
+ const counts=new Map();const coords=new Map();let totalPieces=0;
  for(let y=0;y<finalH;y++)for(let x=0;x<finalW;x++){
   const c=base[Math.floor(y/scale)][Math.floor(x/scale)];
+  if(!c)continue;
   const gx=offsetX+x,gy=offsetY+y;
   ctx.fillStyle=c.hex;ctx.fillRect(gx*cell,gy*cell,cell,cell);
   if(cell>=10){ctx.strokeStyle='#00000022';ctx.lineWidth=1;ctx.strokeRect(gx*cell+.5,gy*cell+.5,cell-1,cell-1);}
-  const key=c.code;if(!counts.has(key)){counts.set(key,{color:c,count:0});coords.set(key,[]);}counts.get(key).count++;coords.get(key).push(`${x+1},${y+1}`);
+  const key=c.code;if(!counts.has(key)){counts.set(key,{color:c,count:0});coords.set(key,[]);}counts.get(key).count++;coords.get(key).push(`${x+1},${y+1}`);totalPieces++;
  }
  // Delimita os pegboards completos na prévia.
  ctx.save();ctx.strokeStyle='#202532';ctx.lineWidth=Math.max(2,cell*.12);ctx.setLineDash([cell*.35,cell*.2]);
  for(let x=boardW;x<viewW;x+=boardW){ctx.beginPath();ctx.moveTo(x*cell,0);ctx.lineTo(x*cell,viewH*cell);ctx.stroke();}
  for(let y=boardH;y<viewH;y+=boardH){ctx.beginPath();ctx.moveTo(0,y*cell);ctx.lineTo(viewW*cell,y*cell);ctx.stroke();}
  ctx.restore();
- result={w:finalW,h:finalH,viewW,viewH,offsetX,offsetY,cell,counts,coords,scale,baseW:w,baseH:h,boardW,boardH,boardsX,boardsY};
- $('dimensions').textContent=`${finalW} × ${finalH}`;$('total').textContent=(finalW*finalH).toLocaleString('pt-BR');
+ result={w:finalW,h:finalH,viewW,viewH,offsetX,offsetY,cell,counts,coords,scale,baseW:w,baseH:h,boardW,boardH,boardsX,boardsY,base};
+ $('dimensions').textContent=`${finalW} × ${finalH}`;$('total').textContent=totalPieces.toLocaleString('pt-BR');
  $('physicalW').textContent=`${(finalW*2.6/10).toFixed(2)} cm`;$('physicalH').textContent=`${(finalH*2.6/10).toFixed(2)} cm`;
  $('boardCount').textContent=(boardsX*boardsY).toLocaleString('pt-BR');
  $('boardLayout').textContent=`${boardsX} × ${boardsY}`;
  $('summary').innerHTML=[...counts.values()].sort((a,b)=>b.count-a.count).map(v=>`<div class="swatch"><span class="chip" style="background:${v.color.hex}"></span><span><b>${esc(v.color.code)}</b><br><small>${v.count} peças · ${esc(v.color.name)}</small></span></div>`).join('');
- $('positions').innerHTML=[...counts.entries()].sort((a,b)=>b[1].count-a[1].count).map(([code,v])=>`<tr><td><b>${esc(code)}</b></td><td><span class="chip" style="display:inline-block;vertical-align:middle;background:${v.color.hex}"></span> ${v.color.hex}</td><td>${v.count}</td><td>${coords.get(code).join(' · ')}</td></tr>`).join('');
  $('download').disabled=false;$('csv').disabled=false;
 }
-$('grid').addEventListener('mousemove',e=>{if(!result)return;const r=e.target.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)*e.target.width/r.width/result.cell);const y=Math.floor((e.clientY-r.top)*e.target.height/r.height/result.cell);if(x<0||y<0||x>=result.viewW||y>=result.viewH)return;const ax=x-result.offsetX,ay=y-result.offsetY;if(ax<0||ay<0||ax>=result.w||ay>=result.h){$('hoverInfo').textContent=`Placa: coluna ${x+1}, linha ${y+1} (pino livre).`;return;}$('hoverInfo').textContent=`Arte: coluna ${ax+1}, linha ${ay+1} · Placa: coluna ${x+1}, linha ${y+1}.`;});
+$('grid').addEventListener('mousemove',e=>{if(!result)return;const r=e.target.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)*e.target.width/r.width/result.cell);const y=Math.floor((e.clientY-r.top)*e.target.height/r.height/result.cell);if(x<0||y<0||x>=result.viewW||y>=result.viewH)return;const ax=x-result.offsetX,ay=y-result.offsetY;const c=(ax>=0&&ay>=0&&ax<result.w&&ay<result.h)?result.base[Math.floor(ay/result.scale)][Math.floor(ax/result.scale)]:null;if(!c){$('hoverInfo').textContent=`Placa: coluna ${x+1}, linha ${y+1} (pino livre).`;return;}$('hoverInfo').textContent=`${c.code} (${c.name}) · Arte: coluna ${ax+1}, linha ${ay+1} · Placa: coluna ${x+1}, linha ${y+1}.`;});
 $('download').onclick=()=>{const a=document.createElement('a');a.download='projeto-hamabeads.png';a.href=$('grid').toDataURL('image/png');a.click();};
 $('csv').onclick=()=>{if(!result)return;const rows=[['Codigo','Nome','HEX','Quantidade','Posicoes_XY']];for(const [code,v] of result.counts){rows.push([code,v.color.name,v.color.hex,v.count,result.coords.get(code).join(' | ')]);}const csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lista-hamabeads.csv';a.click();URL.revokeObjectURL(a.href);};
 renderPalette();
