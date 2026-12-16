@@ -24,14 +24,35 @@ canvas{image-rendering:pixelated;display:block;max-width:100%;max-height:68vh;wi
 textarea{min-height:130px;font-family:ui-monospace,monospace;font-size:12px}
 table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:8px;border-bottom:1px solid #e8ebf1}th{background:#f5f7fb;position:sticky;top:0}
 .tablewrap{max-height:330px;overflow:auto}.warn{background:#fff7e8;border:1px solid #f2dfb8;border-radius:8px;padding:10px;color:#76551b;font-size:13px}
-@media(max-width:800px){body{padding:12px}.layout{grid-template-columns:1fr}.settings-columns{grid-template-columns:1fr;gap:18px}.settings-columns>.settings-section+ .settings-section{border-left:0;border-top:1px solid #e8ebf1;padding:18px 0 0}.settings-footer{align-items:stretch;flex-direction:column}.settings-footer>div{width:100%}.settings-footer button{width:100%}}
+.tabs{display:flex;gap:8px;margin:0 0 16px;border-bottom:1px solid #dde3ee;padding-bottom:10px;flex-wrap:wrap}
+.tab-btn{background:#e9eef8;color:#263a60;border-radius:9px;padding:9px 16px;font-weight:650}
+.tab-btn.active{background:#2459c4;color:white}
+.tab-panel{display:none}.tab-panel.active{display:block}
+.cost-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:start}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:10px 12px;border:1px solid #ccd4e0;border-radius:9px;cursor:pointer;background:#f8f9fc;font-weight:650}
+.seg input{width:auto;margin:0}
+.seg label:has(input:checked){background:#eaf0fc;border-color:#2459c4;color:#2459c4}
+.cost-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eef1f6;font-size:14px}
+.cost-row.total{border-top:2px solid #dde3ee;border-bottom:0;margin-top:6px;padding-top:12px;font-size:16px;font-weight:750}
+.price-hero{background:linear-gradient(135deg,#eaf0fc,#f4f7fd);border:1px solid #c9d8f5;border-radius:12px;padding:16px;margin-top:12px}
+.price-hero .big{font-size:30px;font-weight:800;color:#1b46a0;line-height:1.15}
+input[type=range]{width:100%;accent-color:#2459c4;cursor:pointer}
+@media(max-width:800px){body{padding:12px}.layout,.cost-grid{grid-template-columns:1fr}.settings-columns{grid-template-columns:1fr;gap:18px}.settings-columns>.settings-section+ .settings-section{border-left:0;border-top:1px solid #e8ebf1;padding:18px 0 0}.settings-footer{align-items:stretch;flex-direction:column}.settings-footer>div{width:100%}.settings-footer button{width:100%}}
 @media(max-width:480px){.field-grid{grid-template-columns:1fr}.settings-panel{padding:14px}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <h1>Pixel Art → Hama Beads</h1>
-<p class="sub">Converta uma imagem em uma grade de montagem, com cores, códigos, quantidades e dimensões físicas.</p>
+<p class="sub">Converta uma imagem em uma grade de montagem, com cores, códigos, quantidades, dimensões físicas e ficha técnica de custo.</p>
+
+<nav class="tabs" role="tablist">
+ <button type="button" class="tab-btn active" data-tab="tabConverter">Conversor &amp; Prévia</button>
+ <button type="button" class="tab-btn" data-tab="tabFicha">Ficha Técnica &amp; Preço</button>
+</nav>
+
+<div id="tabConverter" class="tab-panel active">
 
 <section class="panel settings-panel">
  <div class="settings-section upload-section">
@@ -44,8 +65,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;p
    <div class="field-grid">
     <div><label for="width">Largura máxima (peças)</label><input id="width" type="number" min="1" max="300" value="52"></div>
     <div><label for="maxH">Altura máxima (peças)</label><input id="maxH" type="number" min="1" max="300" value="52"></div>
-    <div style="grid-column:1/-1"><label for="scale">Multiplicador de tamanho</label><input id="scale" type="number" min="1" max="20" value="1"><small>1x = 1 pixel por bead; 2x = 2 × 2 beads por pixel.</small></div>
-    <div style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;font-weight:600;margin:0;cursor:pointer"><input id="autoGrid" type="checkbox" checked style="width:auto">Detectar grade da pixel art automaticamente (1 pixel = 1 bead)</label><small id="gridDetectInfo" style="display:block;margin-top:4px"></small></div>
+    <div style="grid-column:1/-1"><label for="scale">Tamanho do pixel (beads por pixel)</label><select id="scale"><option value="1" selected>1 bead por pixel (1×1 — tamanho original)</option><option value="2">4 beads por pixel (2×2 — dobra largura e altura)</option><option value="3">9 beads por pixel (3×3 — triplica largura e altura)</option><option value="4">16 beads por pixel (4×4)</option><option value="5">25 beads por pixel (5×5)</option></select></div>
+    <div style="grid-column:1/-1"><label for="pixelMode">Conversão dos pixels (1 pixel da arte = 1 bead)</label><select id="pixelMode"><option value="auto" selected>Automático (detectar 1 pixel = 1 bead)</option><option value="1">1:1 — sem redução (imagem já está em tamanho real)</option><option value="2">Cada pixel da arte veio com 4 peças (2×2) → virar 1 bead</option><option value="3">Cada pixel da arte veio com 9 peças (3×3) → virar 1 bead</option><option value="4">Cada pixel da arte veio com 16 peças (4×4) → virar 1 bead</option><option value="custom">Outro tamanho...</option></select><div id="customBlockWrap" style="display:none;margin-top:8px"><input id="blockSize" type="number" step="0.1" min="1" max="100" value="1" placeholder="Quantos px tem cada bloco"></div><small id="gridDetectInfo" style="display:block;margin-top:4px"></small></div>
     <div style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;font-weight:600;margin:0;cursor:pointer"><input id="ignoreBg" type="checkbox" checked style="width:auto">Ignorar fundo branco/transparente ao redor da arte</label><small style="display:block;margin-top:4px">O pegboard já é branco; mantém apenas o branco interno do desenho.</small></div>
    </div>
   </div>
@@ -358,6 +379,84 @@ D26;#D3C9D8;Kit 11</textarea>
  <div id="paletteView" class="palette" style="margin-top:12px"></div>
 </section>
 </div>
+
+<div id="tabFicha" class="tab-panel">
+ <div class="cost-grid">
+  <div>
+   <section class="panel">
+    <div class="section-heading"><span class="step">1</span><div><b>Tipo de produto</b><small>Cada arte utiliza 1 unidade do acessório escolhido.</small></div></div>
+    <div class="seg">
+     <label><input type="radio" name="productType" value="chaveiro" checked> Chaveiro (argola)</label>
+     <label><input type="radio" name="productType" value="ima"> Ímã de geladeira</label>
+    </div>
+   </section>
+
+   <section class="panel">
+    <div class="section-heading"><span class="step">2</span><div><b>Insumos (Kits e Acessórios)</b><small>Ajuste os preços e quantidades dos kits conforme suas compras.</small></div></div>
+    <div class="field-grid">
+     <div><label for="kitColorPrice">Kit 24 cores (R$)</label><input id="kitColorPrice" type="number" step="0.01" min="0" value="25.90"></div>
+     <div><label for="kitColorQty">Beads por cor no kit (×24)</label><input id="kitColorQty" type="number" step="1" min="1" value="400"></div>
+     <div><label for="kitBptPrice">Kit Branco/Preto/Transp. (R$)</label><input id="kitBptPrice" type="number" step="0.01" min="0" value="30.00"></div>
+     <div><label for="kitBptQty">Beads por cor no kit (×3)</label><input id="kitBptQty" type="number" step="1" min="1" value="5000"></div>
+     <div><label for="ringKitPrice">Kit argolas chaveiro (R$)</label><input id="ringKitPrice" type="number" step="0.01" min="0" value="15.00"></div>
+     <div><label for="ringKitQty">Qtd. argolas no kit</label><input id="ringKitQty" type="number" step="1" min="1" value="100"></div>
+     <div><label for="magnetKitPrice">Kit ímãs (R$)</label><input id="magnetKitPrice" type="number" step="0.01" min="0" value="1.50"></div>
+     <div><label for="magnetKitQty">Qtd. ímãs no kit</label><input id="magnetKitQty" type="number" step="1" min="1" value="10"></div>
+     <div style="grid-column:1/-1"><label for="extraCost">Outros consumíveis por peça (papel, saquinho, etc.) (R$)</label><input id="extraCost" type="number" step="0.05" min="0" value="0.00"></div>
+    </div>
+   </section>
+
+   <section class="panel">
+    <div class="section-heading"><span class="step">3</span><div><b>Mão de obra e Energia</b><small>Defina quanto vale seu tempo e o gasto do ferro na sua região.</small></div></div>
+    <div class="field-grid">
+     <div><label for="laborHour">Valor da hora de trabalho (R$/h)</label><input id="laborHour" type="number" step="0.50" min="0" value="25.00"></div>
+     <div><label for="laborMinutes">Tempo fazendo 1 peça (min)</label><input id="laborMinutes" type="number" step="1" min="0" value="30"></div>
+     <div><label for="kwhPrice">Valor do kWh (R$ · Recife)</label><input id="kwhPrice" type="number" step="0.001" min="0" value="1.022"></div>
+     <div><label for="ironWatts">Potência do ferro (W)</label><input id="ironWatts" type="number" step="50" min="0" value="1200"></div>
+     <div style="grid-column:1/-1"><label for="ironMinutes">Tempo com o ferro ligado por peça (min)</label><input id="ironMinutes" type="number" step="0.5" min="0" value="3"></div>
+    </div>
+   </section>
+  </div>
+
+  <div>
+   <section class="panel">
+    <h3>Resumo da Ficha Técnica</h3>
+    <p id="costPieceHint" class="warn">Carregue e converta uma imagem na aba <b>Conversor &amp; Prévia</b> para calcular automaticamente a quantidade de beads da peça.</p>
+    <div id="costBreakdown">
+     <div class="cost-row"><span>Beads coloridas (<b id="cColorQty">0</b> un.)</span><b id="cColorVal">R$ 0,00</b></div>
+     <div class="cost-row"><span>Beads B/P/T (<b id="cBptQty">0</b> un.)</span><b id="cBptVal">R$ 0,00</b></div>
+     <div class="cost-row"><span id="cAccLabel">Acessório: Chaveiro (1 un.)</span><b id="cAccVal">R$ 0,00</b></div>
+     <div class="cost-row"><span>Energia elétrica (<span id="cKwhInfo">0,000</span> kWh)</span><b id="cEnergyVal">R$ 0,00</b></div>
+     <div class="cost-row"><span>Outros consumíveis</span><b id="cExtraVal">R$ 0,00</b></div>
+     <div class="cost-row"><span>Mão de obra (<span id="cLaborInfo">30</span> min)</span><b id="cLaborVal">R$ 0,00</b></div>
+     <div class="cost-row total"><span>Custo total de produção</span><b id="cTotalCost">R$ 0,00</b></div>
+    </div>
+
+    <div style="margin-top:16px">
+     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <label for="profitRange" style="margin:0">Margem de lucro (%)</label>
+      <div style="width:95px"><input id="profitNum" type="number" step="1" min="0" max="500" value="100"></div>
+     </div>
+     <input id="profitRange" type="range" min="0" max="300" step="1" value="100">
+     <div style="display:flex;justify-content:space-between"><small>0%</small><small>100%</small><small>200%</small><small>300%</small></div>
+    </div>
+
+    <div style="margin-top:14px">
+     <label for="targetPrice">Valor final que quero vender (R$)</label>
+     <input id="targetPrice" type="number" step="0.10" min="0" value="0.00">
+     <small>Você pode mover o slider de lucro ou digitar direto o preço final desejado.</small>
+    </div>
+
+    <div class="price-hero">
+     <small>Preço de venda sugerido</small>
+     <div class="big" id="cFinalPrice">R$ 0,00</div>
+     <small id="cProfitInfo" style="display:block;margin-top:6px">Lucro líquido: R$ 0,00 (100%)</small>
+    </div>
+   </section>
+  </div>
+ </div>
+</div>
+</div>
 <script>
 const $=id=>document.getElementById(id);
 let sourceImage=null, result=null, palette=[];
@@ -372,7 +471,8 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 $('applyPalette').onclick=()=>{renderPalette();if(sourceImage)convert();};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{sourceImage=img;$('convert').disabled=false;$('width').value=$('boardW').value||52;convert();};img.src=URL.createObjectURL(f);};
 $('convert').onclick=convert;
-['width','maxH','scale','boardW','boardH','autoGrid','ignoreBg'].forEach(id=>$(id).addEventListener('change',()=>{if(sourceImage)convert();}));
+['width','maxH','scale','boardW','boardH','ignoreBg','blockSize'].forEach(id=>$(id).addEventListener('change',()=>{if(sourceImage)convert();}));
+$('pixelMode').addEventListener('change',()=>{$('customBlockWrap').style.display=$('pixelMode').value==='custom'?'block':'none';if(sourceImage)convert();});
 function nearest(rgb){let best=null,dist=Infinity;for(const c of palette){const d=(rgb[0]-c.rgb[0])**2+(rgb[1]-c.rgb[1])**2+(rgb[2]-c.rgb[2])**2;if(d<dist){dist=d;best=c;}}return best;}
 function detectPixelGrid(img){
  const W=img.naturalWidth,H=img.naturalHeight;
@@ -402,13 +502,15 @@ function detectPixelGrid(img){
   if(rows<4||rows>300)continue;
   const sY=H/rows;
   if(Math.abs(sX-sY)/sX>0.06)continue;
+  const win=sX<6?0:1;
   let capX=0;
-  for(let k=1;k<cols;k++){const gx=Math.round(k*sX);let m=0;for(let dx=-1;dx<=1;dx++){const p=gx+dx;if(p>=1&&p<W&&colDiff[p]>m)m=colDiff[p];}capX+=m;}
+  for(let k=1;k<cols;k++){const gx=Math.round(k*sX);let m=0;for(let dx=-win;dx<=win;dx++){const p=gx+dx;if(p>=1&&p<W&&colDiff[p]>m)m=colDiff[p];}capX+=m;}
   let capY=0;
-  for(let k=1;k<rows;k++){const gy=Math.round(k*sY);let m=0;for(let dy=-1;dy<=1;dy++){const p=gy+dy;if(p>=1&&p<H&&rowDiff[p]>m)m=rowDiff[p];}capY+=m;}
+  for(let k=1;k<rows;k++){const gy=Math.round(k*sY);let m=0;for(let dy=-win;dy<=win;dy++){const p=gy+dy;if(p>=1&&p<H&&rowDiff[p]>m)m=rowDiff[p];}capY+=m;}
   const ratio=(capX/totalCol+capY/totalRow)/2;
-  const randomBase=Math.min(0.9,(3*cols/W+3*rows/H)/2);
-  if(ratio>Math.max(0.45,randomBase*2.2)){
+  const winW=2*win+1;
+  const randomBase=Math.min(0.85,(winW*cols/W+winW*rows/H)/2);
+  if(ratio>Math.max(0.45,randomBase*1.6)){
    candidates.push({cols,rows,sX,sY,ratio});
    if(ratio>bestScore){bestScore=ratio;best={cols,rows,sX,sY,ratio};}
   }
@@ -425,15 +527,25 @@ function convert(){
  const boardH=Math.max(1,parseInt($('boardH').value)||52);
  const requestedW=Math.max(1,Math.min(300,parseInt($('width').value)||52));
  const requestedH=Math.max(1,Math.min(300,parseInt($('maxH').value)||52));
- const detected=$('autoGrid').checked?detectPixelGrid(sourceImage):null;
+ function sampleManualGrid(img,bs){
+  const W=img.naturalWidth,H=img.naturalHeight;
+  const cols=Math.max(1,Math.round(W/bs)),rows=Math.max(1,Math.round(H/bs));
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
+  return {cols,rows,sX:W/cols,sY:H/rows,data:ctx.getImageData(0,0,W,H).data,W,H};
+ }
+ const mode=$('pixelMode').value;
+ const isAuto=mode==='auto';
+ const manualBlock=mode==='custom'?Math.max(1,parseFloat($('blockSize').value)||1):(isAuto?1:parseFloat(mode));
+ const detected=isAuto?detectPixelGrid(sourceImage):(manualBlock>1?sampleManualGrid(sourceImage,manualBlock):null);
  const srcW=detected?detected.cols:sourceImage.naturalWidth;
  const srcH=detected?detected.rows:sourceImage.naturalHeight;
  const fit=Math.min(1,requestedW/srcW,requestedH/srcH);
  const w=Math.max(1,Math.floor(srcW*fit));
  const h=Math.max(1,Math.floor(srcH*fit));
  $('gridDetectInfo').textContent=detected
-  ?`Grade detectada: ${detected.cols} × ${detected.rows} pixels (cada pixel ≈ ${detected.sX.toFixed(1)} px).`
-  :($('autoGrid').checked?'Nenhuma ampliação de pixel detectada; usando resolução original até o limite máximo.':'Detecção automática desativada.');
+  ?`${isAuto?'Grade detectada':'Grade ajustada'}: ${detected.cols} × ${detected.rows} beads (1 pixel da arte = 1 bead).`
+  :(isAuto?'Nenhuma ampliação detectada; usando resolução original até o limite máximo.':'Usando imagem original (1:1).');
  const raw=[];
  if(detected&&fit===1){
   const d=detected.data,W=detected.W,H=detected.H;
@@ -505,10 +617,80 @@ function convert(){
  $('boardLayout').textContent=`${boardsX} × ${boardsY}`;
  $('summary').innerHTML=[...counts.values()].sort((a,b)=>b.count-a.count).map(v=>`<div class="swatch"><span class="chip" style="background:${v.color.hex}"></span><span><b>${esc(v.color.code)}</b><br><small>${v.count} peças · ${esc(v.color.name)}</small></span></div>`).join('');
  $('download').disabled=false;$('csv').disabled=false;
+ updateCostSheet();
 }
 $('grid').addEventListener('mousemove',e=>{if(!result)return;const r=e.target.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)*e.target.width/r.width/result.cell);const y=Math.floor((e.clientY-r.top)*e.target.height/r.height/result.cell);if(x<0||y<0||x>=result.viewW||y>=result.viewH)return;const ax=x-result.offsetX,ay=y-result.offsetY;const c=(ax>=0&&ay>=0&&ax<result.w&&ay<result.h)?result.base[Math.floor(ay/result.scale)][Math.floor(ax/result.scale)]:null;if(!c){$('hoverInfo').textContent=`Placa: coluna ${x+1}, linha ${y+1} (pino livre).`;return;}$('hoverInfo').textContent=`${c.code} (${c.name}) · Arte: coluna ${ax+1}, linha ${ay+1} · Placa: coluna ${x+1}, linha ${y+1}.`;});
 $('download').onclick=()=>{const a=document.createElement('a');a.download='projeto-hamabeads.png';a.href=$('grid').toDataURL('image/png');a.click();};
 $('csv').onclick=()=>{if(!result)return;const rows=[['Codigo','Nome','HEX','Quantidade','Posicoes_XY']];for(const [code,v] of result.counts){rows.push([code,v.color.name,v.color.hex,v.count,result.coords.get(code).join(' | ')]);}const csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lista-hamabeads.csv';a.click();URL.revokeObjectURL(a.href);};
+document.querySelectorAll('.tab-btn').forEach(btn=>btn.onclick=()=>{
+ document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b===btn));
+ document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id===btn.dataset.tab));
+ if(btn.dataset.tab==='tabFicha')updateCostSheet();
+});
+const BPT_CODES=new Set(['H01','H02','H06','H07','H16','B09','T01','W','BK']);
+function isBptBead(c){
+ if(BPT_CODES.has(c.code.toUpperCase()))return true;
+ const [r,g,b]=c.rgb,mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+ return mx<=30||(mn>=240&&mx-mn<=15);
+}
+function fmtBRL(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+function numVal(id){const v=parseFloat($(id).value);return Number.isFinite(v)&&v>=0?v:0;}
+function updateCostSheet(fromTarget=false){
+ let colorQty=0,bptQty=0;
+ if(result){
+  for(const v of result.counts.values()){
+   if(isBptBead(v.color))bptQty+=v.count;
+   else colorQty+=v.count;
+  }
+  $('costPieceHint').style.display='none';
+ }else{
+  $('costPieceHint').style.display='block';
+ }
+ const unitColor=numVal('kitColorPrice')/(24*Math.max(1,numVal('kitColorQty')));
+ const unitBpt=numVal('kitBptPrice')/(3*Math.max(1,numVal('kitBptQty')));
+ const colorCost=colorQty*unitColor;
+ const bptCost=bptQty*unitBpt;
+ const isKeychain=document.querySelector('input[name="productType"]:checked').value==='chaveiro';
+ const accCost=isKeychain
+  ?numVal('ringKitPrice')/Math.max(1,numVal('ringKitQty'))
+  :numVal('magnetKitPrice')/Math.max(1,numVal('magnetKitQty'));
+ const kwhUsed=(numVal('ironWatts')/1000)*(numVal('ironMinutes')/60);
+ const energyCost=kwhUsed*numVal('kwhPrice');
+ const extraCost=numVal('extraCost');
+ const laborMin=numVal('laborMinutes');
+ const laborCost=numVal('laborHour')*(laborMin/60);
+ const totalCost=colorCost+bptCost+accCost+energyCost+extraCost+laborCost;
+ let profitPct=numVal('profitNum');
+ if(fromTarget&&totalCost>0){
+  const target=numVal('targetPrice');
+  profitPct=Math.max(0,((target/totalCost)-1)*100);
+  $('profitNum').value=Math.round(profitPct);
+  $('profitRange').value=Math.min(300,Math.round(profitPct));
+ }
+ const finalPrice=fromTarget?numVal('targetPrice'):totalCost*(1+profitPct/100);
+ const profitVal=finalPrice-totalCost;
+ if(!fromTarget)$('targetPrice').value=finalPrice.toFixed(2);
+ $('cColorQty').textContent=colorQty.toLocaleString('pt-BR');
+ $('cColorVal').textContent=fmtBRL(colorCost);
+ $('cBptQty').textContent=bptQty.toLocaleString('pt-BR');
+ $('cBptVal').textContent=fmtBRL(bptCost);
+ $('cAccLabel').textContent=isKeychain?'Acessório: Chaveiro (1 un.)':'Acessório: Ímã de geladeira (1 un.)';
+ $('cAccVal').textContent=fmtBRL(accCost);
+ $('cKwhInfo').textContent=kwhUsed.toFixed(4).replace('.',',');
+ $('cEnergyVal').textContent=fmtBRL(energyCost);
+ $('cExtraVal').textContent=fmtBRL(extraCost);
+ $('cLaborInfo').textContent=laborMin.toLocaleString('pt-BR');
+ $('cLaborVal').textContent=fmtBRL(laborCost);
+ $('cTotalCost').textContent=fmtBRL(totalCost);
+ $('cFinalPrice').textContent=fmtBRL(finalPrice);
+ $('cProfitInfo').textContent=`Lucro líquido: ${fmtBRL(profitVal)} (${profitPct.toFixed(0)}%)`;
+}
+['kitColorPrice','kitColorQty','kitBptPrice','kitBptQty','ringKitPrice','ringKitQty','magnetKitPrice','magnetKitQty','extraCost','laborHour','laborMinutes','kwhPrice','ironWatts','ironMinutes'].forEach(id=>$(id).addEventListener('input',()=>updateCostSheet(false)));
+document.querySelectorAll('input[name="productType"]').forEach(el=>el.addEventListener('change',()=>updateCostSheet(false)));
+$('profitRange').addEventListener('input',()=>{$('profitNum').value=$('profitRange').value;updateCostSheet(false);});
+$('profitNum').addEventListener('input',()=>{$('profitRange').value=Math.min(300,numVal('profitNum'));updateCostSheet(false);});
+$('targetPrice').addEventListener('input',()=>updateCostSheet(true));
 renderPalette();
+updateCostSheet();
 </script>
 </body></html>
