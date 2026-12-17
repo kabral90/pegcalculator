@@ -20,6 +20,10 @@ small,.hint{color:#697589;font-size:12px}.stats{display:flex;gap:10px;flex-wrap:
 canvas{image-rendering:pixelated;display:block;max-width:100%;max-height:68vh;width:auto;height:auto;background:white}
 .palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px}
 .palette-group{margin-top:16px}.palette-group h4{margin:0 0 8px;font-size:14px;color:#263a60;display:flex;align-items:center;gap:8px}.palette-group h4 span{background:#eaf0fc;color:#2459c4;font-size:11px;padding:2px 8px;border-radius:99px}
+.kit-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.kit-pill{background:#eef2f9;color:#263a60;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:650}
+.kit-pill.active{background:#2459c4;color:white}
+.kit-search{width:190px!important;padding:6px 10px!important;font-size:13px}
 .swatch{display:flex;align-items:center;gap:8px;border:1px solid #e2e6ed;border-radius:8px;padding:8px;font-size:13px}
 .chip{width:25px;height:25px;border:1px solid #0002;border-radius:5px;flex:none}
 textarea{min-height:130px;font-family:ui-monospace,monospace;font-size:12px}
@@ -377,7 +381,8 @@ C26;#3CAED8;Kit 11
 B25;#4E846D;Kit 11
 E23;#937A8D;Kit 11
 D26;#DFC2F8;Kit 11</textarea>
- <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button id="applyPalette" class="secondary">Aplicar tabela de cores</button><span id="paletteStatus" class="hint"></span></div>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center"><button id="applyPalette" class="secondary">Aplicar tabela de cores</button><input id="kitSearch" class="kit-search" type="search" placeholder="Buscar código (ex: G14)"><span id="paletteStatus" class="hint"></span></div>
+ <div id="kitFilterBar" class="kit-bar"></div>
  <p class="warn" style="margin-top:14px">Tabela carregada com os 261 códigos únicos dos Kits 1 a 11 (Hama Beads 2,6 mm). Cada linha traz o código e o kit de origem.</p>
  <div id="paletteView" style="margin-top:12px"></div>
 </section>
@@ -506,20 +511,42 @@ function colorGroup(rgb){
  return 'Rosas e Magentas';
 }
 const GROUP_ORDER=['Brancos, Cinzas e Pretos','Vermelhos','Rosas e Magentas','Laranjas e Amarelos','Marrons, Beges e Pele','Verdes','Azuis e Turquesas','Roxos e Lilases'];
-function renderPalette(){
- palette=parsePalette();
+let selectedKit='ALL';
+function renderKitButtons(){
+ const kits=[...new Set(palette.map(c=>c.name))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));
+ if(selectedKit!=='ALL'&&!kits.includes(selectedKit))selectedKit='ALL';
+ const bar=$('kitFilterBar');
+ bar.innerHTML=`<button type="button" class="kit-pill${selectedKit==='ALL'?' active':''}" data-kit="ALL">Todos (${palette.length})</button>`+kits.map(k=>{
+  const n=palette.filter(c=>c.name===k).length;
+  return `<button type="button" class="kit-pill${selectedKit===k?' active':''}" data-kit="${esc(k)}">${esc(k)} (${n})</button>`;
+ }).join('');
+ bar.querySelectorAll('.kit-pill').forEach(btn=>btn.onclick=()=>{selectedKit=btn.dataset.kit;renderKitButtons();renderPaletteGrid();});
+}
+function renderPaletteGrid(){
+ const q=($('kitSearch').value||'').trim().toLowerCase();
+ const list=palette.filter(c=>(selectedKit==='ALL'||c.name===selectedKit)&&(!q||c.code.toLowerCase().includes(q)||c.name.toLowerCase().includes(q)||c.hex.toLowerCase().includes(q)));
  const groups=new Map(GROUP_ORDER.map(g=>[g,[]]));
- for(const c of palette){
+ for(const c of list){
   const g=colorGroup(c.rgb);
   if(!groups.has(g))groups.set(g,[]);
   groups.get(g).push({...c,hsl:rgbToHsl(...c.rgb)});
  }
- $('paletteView').innerHTML=[...groups.entries()].filter(([,arr])=>arr.length).map(([name,arr])=>{
-  arr.sort((a,b)=>b.hsl.l-a.hsl.l||a.code.localeCompare(b.code,'pt-BR',{numeric:true}));
-  return `<div class="palette-group"><h4>${esc(name)} <span>${arr.length}</span></h4><div class="palette">${arr.map(c=>`<div class="swatch"><span class="chip" style="background:${c.hex}"></span><span><b>${esc(c.code)}</b><br><small>${esc(c.name)} · ${c.hex}</small></span></div>`).join('')}</div></div>`;
- }).join('');
- $('paletteStatus').textContent=`${palette.length} cores carregadas em grupos.`;
+ $('paletteView').innerHTML=list.length
+  ?[...groups.entries()].filter(([,arr])=>arr.length).map(([name,arr])=>{
+    arr.sort((a,b)=>b.hsl.l-a.hsl.l||a.code.localeCompare(b.code,'pt-BR',{numeric:true}));
+    return `<div class="palette-group"><h4>${esc(name)} <span>${arr.length}</span></h4><div class="palette">${arr.map(c=>`<div class="swatch"><span class="chip" style="background:${c.hex}"></span><span><b>${esc(c.code)}</b><br><small>${esc(c.name)} · ${c.hex}</small></span></div>`).join('')}</div></div>`;
+   }).join('')
+  :'<p class="hint">Nenhuma cor encontrada para esse filtro.</p>';
+ $('paletteStatus').textContent=selectedKit==='ALL'&&!q
+  ?`${palette.length} cores carregadas em grupos.`
+  :`Exibindo ${list.length} de ${palette.length} cores${selectedKit!=='ALL'?' ('+selectedKit+')':''}.`;
 }
+function renderPalette(){
+ palette=parsePalette();
+ renderKitButtons();
+ renderPaletteGrid();
+}
+$('kitSearch').addEventListener('input',renderPaletteGrid);
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 $('applyPalette').onclick=()=>{renderPalette();if(sourceImage)convert();};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{sourceImage=img;$('convert').disabled=false;$('width').value=$('boardW').value||52;convert();};img.src=URL.createObjectURL(f);};
