@@ -19,10 +19,7 @@ small,.hint{color:#697589;font-size:12px}.stats{display:flex;gap:10px;flex-wrap:
 .preview{overflow:hidden;width:fit-content;max-width:100%;background:#f8f9fc;border:1px solid #e0e5ed;border-radius:10px;padding:10px}
 canvas{image-rendering:pixelated;display:block;max-width:100%;max-height:68vh;width:auto;height:auto;background:white}
 .palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px}
-.palette-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
-.sort-wrap{display:flex;align-items:center;gap:8px;min-width:260px}
-.sort-wrap label{margin:0;white-space:nowrap;font-weight:650;font-size:13px}
-.sort-wrap select{width:auto;flex:1;min-width:190px}
+.palette-group{margin-top:16px}.palette-group h4{margin:0 0 8px;font-size:14px;color:#263a60;display:flex;align-items:center;gap:8px}.palette-group h4 span{background:#eaf0fc;color:#2459c4;font-size:11px;padding:2px 8px;border-radius:99px}
 .swatch{display:flex;align-items:center;gap:8px;border:1px solid #e2e6ed;border-radius:8px;padding:8px;font-size:13px}
 .chip{width:25px;height:25px;border:1px solid #0002;border-radius:5px;flex:none}
 textarea{min-height:130px;font-family:ui-monospace,monospace;font-size:12px}
@@ -43,7 +40,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;p
 .price-hero .big{font-size:30px;font-weight:800;color:#1b46a0;line-height:1.15}
 input[type=range]{width:100%;accent-color:#2459c4;cursor:pointer}
 @media(max-width:800px){body{padding:12px}.layout,.cost-grid{grid-template-columns:1fr}.settings-columns{grid-template-columns:1fr;gap:18px}.settings-columns>.settings-section+ .settings-section{border-left:0;border-top:1px solid #e8ebf1;padding:18px 0 0}.settings-footer{align-items:stretch;flex-direction:column}.settings-footer>div{width:100%}.settings-footer button{width:100%}}
-@media(max-width:480px){.field-grid{grid-template-columns:1fr}.settings-panel{padding:14px}.sort-wrap{width:100%;min-width:0}}
+@media(max-width:480px){.field-grid{grid-template-columns:1fr}.settings-panel{padding:14px}}
 </style>
 </head>
 <body>
@@ -72,6 +69,8 @@ input[type=range]{width:100%;accent-color:#2459c4;cursor:pointer}
     <div style="grid-column:1/-1"><label for="scale">Tamanho do pixel (beads por pixel)</label><select id="scale"><option value="1" selected>1 bead por pixel (1×1 — tamanho original)</option><option value="2">4 beads por pixel (2×2 — dobra largura e altura)</option><option value="3">9 beads por pixel (3×3 — triplica largura e altura)</option><option value="4">16 beads por pixel (4×4)</option><option value="5">25 beads por pixel (5×5)</option></select></div>
     <div style="grid-column:1/-1"><label for="pixelMode">Conversão dos pixels (1 pixel da arte = 1 bead)</label><select id="pixelMode"><option value="auto" selected>Automático (detectar 1 pixel = 1 bead)</option><option value="1">1:1 — sem redução (imagem já está em tamanho real)</option><option value="2">Cada pixel da arte veio com 4 peças (2×2) → virar 1 bead</option><option value="3">Cada pixel da arte veio com 9 peças (3×3) → virar 1 bead</option><option value="4">Cada pixel da arte veio com 16 peças (4×4) → virar 1 bead</option><option value="custom">Outro tamanho...</option></select><div id="customBlockWrap" style="display:none;margin-top:8px"><input id="blockSize" type="number" step="0.1" min="1" max="100" value="1" placeholder="Quantos px tem cada bloco"></div><small id="gridDetectInfo" style="display:block;margin-top:4px"></small></div>
     <div style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;font-weight:600;margin:0;cursor:pointer"><input id="ignoreBg" type="checkbox" checked style="width:auto">Ignorar fundo branco/transparente ao redor da arte</label><small style="display:block;margin-top:4px">O pegboard já é branco; mantém apenas o branco interno do desenho.</small></div>
+    <div style="grid-column:1/-1"><label for="colorMode">Cores da prévia</label><select id="colorMode"><option value="palette" selected>Códigos MARD oficiais (Kits 1–11)</option><option value="exact">Cores exatas em HEX da imagem</option></select></div>
+    <div style="grid-column:1/-1"><label for="mergeColors">Simplificar paleta (opcional)</label><select id="mergeColors"><option value="0" selected>Padrão (limpa só ruído de JPG, mantém todas as cores reais)</option><option value="12">Suave (reduz tons bem próximos)</option><option value="18">Médio (menos cores para comprar/montar)</option><option value="26">Forte (simplifica bastante a paleta)</option></select></div>
    </div>
   </div>
   <div class="settings-section">
@@ -117,280 +116,270 @@ input[type=range]{width:100%;accent-color:#2459c4;cursor:pointer}
 <section class="panel">
  <h3>Tabela de cores / códigos</h3>
  <p class="hint">Edite a tabela para inserir as cores reais da sua coleção. Formato: CÓDIGO;#HEX;NOME opcional. O conversor escolhe a cor mais próxima por RGB.</p>
- <textarea id="paletteText" spellcheck="false">A01;#F5EAB4;Kit 5
-A02;#F5EABC;Kit 6
-A03;#F6EE71;Kit 3
-A04;#F6EC56;Kit 1
-A05;#F6D14F;Kit 5
-A06;#F49F2F;Kit 1
-A07;#F48033;Kit 1
-A08;#F4CC4F;Kit 5
-A09;#EC8A52;Kit 5
-A10;#F0A851;Kit 2
-A11;#F2DDB3;Kit 2
-A12;#E6A27E;Kit 5
-A13;#F1CF99;Kit 2
-A14;#F57D3D;Kit 4
-A15;#DDE265;Kit 5
-A16;#F5E600;Kit 9
-A17;#F7C305;Kit 9
-A18;#F2BF10;Kit 9
-A19;#D77C23;Kit 9
-A20;#F7DC08;Kit 10
-A21;#C7D107;Kit 9
-A22;#C9DC46;Kit 9
-A23;#EFCAA5;Kit 10
-A25;#E7B121;Kit 10
-A26;#EFB507;Kit 10
-B01;#D0EA60;Kit 5
-B02;#4B9B32;Kit 5
-B03;#9DE0B0;Kit 1
-B04;#498138;Kit 5
-B05;#4EAD30;Kit 1
-B06;#4FB79B;Kit 5
-B07;#079A6F;Kit 3
-B08;#028D49;Kit 1
-B09;#020403;Kit 8
-B10;#A5DBC1;Kit 3
-B11;#646630;Kit 5
-B12;#026137;Kit 2
-B13;#B8D072;Kit 5
-B14;#C7E52D;Kit 3
-B15;#435B47;Kit 5
-B17;#95AD23;Kit 3
-B18;#F5E22C;Kit 3
-B19;#1CAD8C;Kit 3
-B20;#C5E1D3;Kit 3
-B21;#21726A;Kit 11
-B22;#065730;Kit 11
-B23;#44482E;Kit 11
-B24;#CFD370;Kit 9
-B25;#7F938F;Kit 11
-B26;#856F1E;Kit 10
-B27;#AEBAA2;Kit 10
-B28;#76B097;Kit 10
-B29;#B1C46B;Kit 10
-B30;#C6D79F;Kit 10
-B31;#889F78;Kit 10
-B32;#69731E;Kit 10
-C01;#D8E4D2;Kit 5
-C02;#9FD4F3;Kit 2
-C03;#95D5F7;Kit 1
-C04;#2DACCB;Kit 5
-C05;#00AAEA;Kit 1
-C06;#6392C8;Kit 2
-C07;#4D7CB1;Kit 2
-C08;#0253A7;Kit 1
-C09;#2C4E88;Kit 5
-C10;#02AAD5;Kit 2
-C11;#76C6C1;Kit 2
-C12;#233E6E;Kit 8
-C13;#C6D9F5;Kit 2
-C14;#A8D5EC;Kit 5
-C15;#1E9FA2;Kit 5
-C16;#125498;Kit 3
-C17;#1C8DB2;Kit 5
-C18;#003047;Kit 11
-C19;#196E83;Kit 11
-C20;#0561AC;Kit 11
-C21;#D3D6E0;Kit 10
-C22;#167D9A;Kit 10
-C23;#83A0B9;Kit 10
-C24;#4F9EC8;Kit 10
-C25;#8EC6BC;Kit 10
-C26;#379AB8;Kit 11
-C27;#D4D6DC;Kit 10
-C28;#7990AF;Kit 10
-D01;#6E8BC6;Kit 5
-D02;#8791CB;Kit 3
-D03;#1156AB;Kit 2
-D04;#1D4284;Kit 8
-D05;#4D1B62;Kit 4
-D06;#8B6ABB;Kit 1
-D07;#633C90;Kit 1
-D08;#E3CEEE;Kit 3
-D09;#CBB6EE;Kit 1
-D10;#161051;Kit 8
-D11;#C4C3E9;Kit 3
-D12;#CF9FC7;Kit 3
-D13;#A12572;Kit 2
-D14;#733174;Kit 3
-D15;#1A1A61;Kit 2
-D16;#D5D2E8;Kit 3
-D17;#9CA7D5;Kit 5
-D18;#845FA2;Kit 2
-D19;#D6C7DE;Kit 2
-D20;#873B81;Kit 3
-D21;#4A226B;Kit 2
-D22;#4B3A9C;Kit 11
-D23;#A0A0D3;Kit 9
-D24;#8A7FB7;Kit 11
-D25;#1D3E98;Kit 11
-D26;#D3C9D8;Kit 11
-E01;#F8D9C4;Kit 3
-E02;#F4AFC4;Kit 1
-E03;#E6B4C5;Kit 2
-E04;#EC5B87;Kit 1
-E05;#C74A76;Kit 3
-E06;#D34C77;Kit 4
-E07;#B53B6B;Kit 2
-E08;#F0D7DB;Kit 2
-E09;#A64D81;Kit 4
-E10;#9A266A;Kit 4
-E11;#F3DBCC;Kit 4
-E12;#F1A4B6;Kit 3
-E13;#9F0539;Kit 3
-E14;#F3CFB5;Kit 4
-E15;#F4CDD2;Kit 4
-E16;#F4CFCA;Kit 9
-E17;#C4BDD8;Kit 9
-E18;#CEABD0;Kit 9
-E19;#C5B7D6;Kit 9
-E20;#D1CADA;Kit 9
-E21;#DEBEC1;Kit 11
-E22;#B97594;Kit 11
-E23;#97868C;Kit 11
-E24;#CDBEDD;Kit 9
-F01;#F4A194;Kit 4
-F02;#F16A46;Kit 4
-F03;#E7593A;Kit 4
-F04;#BF2728;Kit 4
-F05;#D0020C;Kit 1
-F06;#9B2118;Kit 4
-F07;#820B21;Kit 3
-F08;#B21416;Kit 2
-F09;#E5787B;Kit 4
-F10;#883813;Kit 3
-F11;#5C201F;Kit 4
-F12;#E55D61;Kit 4
-F13;#E47B4A;Kit 2
-F14;#ECB0B8;Kit 4
-F15;#BA0205;Kit 11
-F16;#F0C4B2;Kit 9
-F17;#EBAF84;Kit 9
-F18;#ECA465;Kit 11
-F19;#B43224;Kit 11
-F20;#E7BDBE;Kit 11
-F21;#E7A2BE;Kit 9
-F22;#F2A29A;Kit 9
-F23;#E29556;Kit 9
-F24;#EE9CA4;Kit 9
-F25;#E93E36;Kit 11
-G01;#F8D6BA;Kit 1
-G02;#F1C192;Kit 3
-G03;#F5B785;Kit 3
-G04;#B98A56;Kit 6
-G05;#F4952E;Kit 1
-G06;#BA9135;Kit 5
-G07;#934C33;Kit 1
-G08;#5E371F;Kit 2
-G09;#D7B892;Kit 2
-G10;#C56D0B;Kit 6
-G11;#D3BC5C;Kit 6
-G12;#F5A955;Kit 6
-G13;#B58760;Kit 2
-G14;#B59C86;Kit 4
-G15;#EBECDA;Kit 6
-G17;#6D3E2C;Kit 4
-G18;#F2E1C0;Kit 10
-G19;#ECB004;Kit 11
-G20;#B45811;Kit 11
-G21;#DAAF89;Kit 11
-H01;#EDEDED;Kit 1
-H02;#F5F5F5;Kit 1
-H03;#C8C8C8;Kit 1
-H04;#989897;Kit 1
-H05;#616161;Kit 1
-H06;#19191B;Kit 4
-H07;#050505;Kit 1
-H08;#F6CAD9;Kit 6
-H09;#EAEAEA;Kit 6
-H10;#E1DDDC;Kit 6
-H11;#B4B8B7;Kit 6
-H12;#EDECD0;Kit 5
-H13;#E9D2B7;Kit 6
-H14;#CCD3D3;Kit 6
-H15;#6C6D81;Kit 10
-H16;#352E2A;Kit 11
-H17;#DDDDDD;Kit 9
-H18;#ECDCBE;Kit 9
-H19;#EDD1D0;Kit 9
-H20;#808185;Kit 10
-H21;#EBE6DC;Kit 10
-H22;#9F9DAA;Kit 10
-H23;#737367;Kit 10
-M01;#A9B9AF;Kit 6
-M02;#7A9487;Kit 6
-M03;#315C5D;Kit 6
-M04;#E2CFBD;Kit 6
-M05;#CACAB0;Kit 4
-M06;#C0B4A6;Kit 4
-M07;#8A7D6E;Kit 6
-M08;#8C4F55;Kit 6
-M09;#C4AE96;Kit 4
-M10;#CDB2C4;Kit 6
-M11;#72474E;Kit 6
-M12;#746060;Kit 4
-M13;#AA583A;Kit 6
-M14;#9D362C;Kit 6
-M15;#4F504B;Kit 6
-P01;#EDEDED;Kit 7
-P02;#9EA1A0;Kit 7
-P03;#8ACAA8;Kit 7
-P04;#E86F63;Kit 7
-P05;#D07418;Kit 7
-P06;#38A184;Kit 7
-P07;#DF7656;Kit 7
-P08;#D4BC46;Kit 7
-P09;#CACBC5;Kit 7
-P10;#D2C2DC;Kit 8
-P11;#E9E6D3;Kit 7
-P12;#DAD9E5;Kit 7
-P13;#8BB6E7;Kit 7
-P14;#145590;Kit 7
-P15;#255236;Kit 7
-P16;#F6B221;Kit 7
-P17;#F58D10;Kit 7
-P18;#F1A89A;Kit 7
-P19;#7E7A79;Kit 7
-P20;#F08FA8;Kit 7
-P21;#EDA9BB;Kit 7
-P22;#CE7377;Kit 7
-P23;#560F1F;Kit 7
-Q02;#BBC880;Kit 8
-Q05;#016152;Kit 8
-R01;#C00404;Kit 8
-R02;#D11763;Kit 8
-R03;#E9721C;Kit 8
-R04;#DEE41D;Kit 8
-R05;#419656;Kit 8
-R06;#2FA395;Kit 8
-R07;#217392;Kit 8
-R08;#2D78A3;Kit 8
-R09;#773785;Kit 8
-R10;#EBB510;Kit 8
-R11;#E8E8E8;Kit 8
-R12;#B7B8B8;Kit 7
-R13;#4D4D4D;Kit 8
-T01;#F0F0F0;Kit 7
-Y01;#EA7CA6;Kit 8
-Y02;#F5C4A3;Kit 8
-Y03;#CED9AE;Kit 8
-Y04;#A6D1EB;Kit 8
-Y05;#DF4A9B;Kit 8</textarea>
- <div class="palette-controls">
-  <button id="applyPalette" class="secondary">Aplicar tabela de cores</button>
-  <div class="sort-wrap">
-   <label for="paletteSort">Ordenar cores:</label>
-   <select id="paletteSort">
-    <option value="alpha" selected>Ordem alfabética (código)</option>
-    <option value="spectrum">Espectro de cores</option>
-   </select>
-  </div>
-  <span id="paletteStatus" class="hint"></span>
- </div>
+ <textarea id="paletteText" spellcheck="false">H01;#FDFBFF;Kit 1
+B08;#1C9C4F;Kit 1
+B05;#35E352;Kit 1
+B03;#9EF780;Kit 1
+H02;#FEFFFF;Kit 1
+C08;#0F54C0;Kit 1
+C05;#01ACEB;Kit 1
+C03;#A0E2FB;Kit 1
+H03;#B6B1BA;Kit 1
+D07;#8854B3;Kit 1
+D06;#AC7BDE;Kit 1
+D09;#D5B9F8;Kit 1
+H04;#89858C;Kit 1
+F05;#E7002F;Kit 1
+E04;#E8649E;Kit 1
+E02;#FEC0DF;Kit 1
+H05;#48464E;Kit 1
+G07;#9D5B3E;Kit 1
+G05;#EDB045;Kit 1
+G01;#FFE2CE;Kit 1
+H07;#000000;Kit 1
+A07;#FE8B4C;Kit 1
+A06;#FEAC4C;Kit 1
+A04;#FBED56;Kit 1
+B12;#166F41;Kit 2
+C11;#28DDDE;Kit 2
+C10;#3EBCE2;Kit 2
+C02;#A9F9FC;Kit 2
+D03;#2F54AF;Kit 2
+C07;#3677D2;Kit 2
+C06;#50AAF0;Kit 2
+C13;#CDE8FF;Kit 2
+D15;#2F1F90;Kit 2
+D21;#9A009B;Kit 2
+D18;#A45EC7;Kit 2
+D19;#D8C3D7;Kit 2
+E07;#C63478;Kit 2
+D13;#B90095;Kit 2
+E03;#FFB7E7;Kit 2
+E08;#FFDBE9;Kit 2
+F08;#BC0028;Kit 2
+F13;#F35744;Kit 2
+A10;#F77C31;Kit 2
+A13;#FFC365;Kit 2
+G08;#753832;Kit 2
+G13;#B7714A;Kit 2
+G09;#E6B483;Kit 2
+A11;#FFDD99;Kit 2
+B17;#9BB13A;Kit 3
+B14;#ADE946;Kit 3
+B18;#E6EE49;Kit 3
+A03;#FEFF8B;Kit 3
+B07;#3DAF80;Kit 3
+B19;#24B88C;Kit 3
+B10;#95D3C2;Kit 3
+B20;#C2F0CC;Kit 3
+C16;#1557A8;Kit 3
+D02;#858EDD;Kit 3
+D11;#B9BAE1;Kit 3
+D16;#E3E1EE;Kit 3
+D14;#8B279B;Kit 3
+D20;#9C32B2;Kit 3
+D12;#DE9AD4;Kit 3
+D08;#E2D3FF;Kit 3
+E13;#B5006D;Kit 3
+E05;#F551A2;Kit 3
+E12;#F78FC3;Kit 3
+E01;#FDD3CC;Kit 3
+F07;#971937;Kit 3
+F10;#8A4526;Kit 3
+G03;#F4C3A5;Kit 3
+G02;#FFC4AA;Kit 3
+D05;#B843C5;Kit 4
+E09;#E970CC;Kit 4
+E15;#F8C7C9;Kit 4
+E11;#FCDDD2;Kit 4
+E10;#D33793;Kit 4
+E06;#F13D74;Kit 4
+F14;#FFA9AD;Kit 4
+E14;#FFD1BA;Kit 4
+F04;#FC283C;Kit 4
+F12;#FD4E6A;Kit 4
+F09;#E2677A;Kit 4
+F01;#FD957B;Kit 4
+F06;#943630;Kit 4
+F03;#F74941;Kit 4
+F02;#FC3D46;Kit 4
+A14;#FD543D;Kit 4
+G17;#78524B;Kit 4
+F11;#5A2121;Kit 4
+G14;#8D614C;Kit 4
+M06;#B0A782;Kit 4
+H06;#2F2B2F;Kit 4
+M12;#644749;Kit 4
+M09;#A58767;Kit 4
+M05;#D0CCAA;Kit 4
+C14;#D5FDFF;Kit 5
+H12;#FFF5ED;Kit 5
+A01;#FAF4C8;Kit 5
+A15;#FFF365;Kit 5
+D17;#C4D4F6;Kit 5
+C01;#E8FFE7;Kit 5
+B13;#CAEB7B;Kit 5
+A05;#F4D738;Kit 5
+D01;#AEB4F2;Kit 5
+B01;#E6EE31;Kit 5
+A08;#FFDA45;Kit 5
+C04;#41CCFF;Kit 5
+B06;#65E2A6;Kit 5
+B02;#63F347;Kit 5
+A12;#FE9F72;Kit 5
+C17;#04D1F6;Kit 5
+C15;#22C4C6;Kit 5
+B04;#5DE035;Kit 5
+A09;#FF995B;Kit 5
+C09;#324BCA;Kit 5
+B15;#2E5132;Kit 5
+B11;#5D722A;Kit 5
+G06;#E99C17;Kit 5
+M11;#9F7594;Kit 6
+M10;#C5B2BC;Kit 6
+H10;#EEE9EA;Kit 6
+H08;#E7D6DB;Kit 6
+M03;#697D80;Kit 6
+M02;#8AA386;Kit 6
+M01;#BCC6B8;Kit 6
+G15;#FCF9E0;Kit 6
+G10;#D98C39;Kit 6
+G12;#FFC890;Kit 6
+G11;#E0C593;Kit 6
+A02;#FFFFD5;Kit 6
+M14;#C77362;Kit 6
+M13;#D19066;Kit 6
+G04;#E1B383;Kit 6
+H13;#F5ECD2;Kit 6
+M08;#B38281;Kit 6
+M07;#B4A497;Kit 6
+M04;#E3D2BC;Kit 6
+M15;#757D78;Kit 6
+H11;#CECDD5;Kit 6
+H14;#CFD7D3;Kit 6
+H09;#EDEDED;Kit 6
+P23;#A56269;Kit 7
+P04;#FEA49F;Kit 7
+P07;#EB9271;Kit 7
+P18;#FEB89F;Kit 7
+P22;#E4A89F;Kit 7
+P05;#EC8D3D;Kit 7
+P17;#FEA324;Kit 7
+P16;#FFBE46;Kit 7
+P21;#ECBEC0;Kit 7
+P15;#668575;Kit 7
+P06;#5FD0A7;Kit 7
+P03;#AFDCAB;Kit 7
+P20;#FEBECF;Kit 7
+P14;#3177B0;Kit 7
+P13;#AACBEF;Kit 7
+P12;#E6EEF1;Kit 7
+P19;#FFE0E8;Kit 7
+P02;#B0A9AC;Kit 7
+P09;#D9D9D9;Kit 7
+P01;#FCF8F9;Kit 7
+P08;#F0D958;Kit 7
+R12;#D8D5CE;Kit 7
+P11;#F3ECC9;Kit 7
+T01;#FFFFFF;Kit 7
+D10;#361851;Kit 8
+R09;#9A56B4;Kit 8
+Y05;#E987EA;Kit 8
+P10;#D9C7EA;Kit 8
+R13;#55514C;Kit 8
+R02;#F92F83;Kit 8
+Y01;#FD6FB4;Kit 8
+R11;#FFEBFA;Kit 8
+Q05;#76CEDE;Kit 8
+R01;#D50E21;Kit 8
+R03;#FD8225;Kit 8
+Y02;#FEB481;Kit 8
+B09;#27523A;Kit 8
+R10;#FFDB4D;Kit 8
+R04;#F8EC31;Kit 8
+Y03;#D7FAA0;Kit 8
+C12;#1C334D;Kit 8
+R06;#25B891;Kit 8
+R05;#34C75B;Kit 8
+Q02;#E9EC91;Kit 8
+D04;#182A84;Kit 8
+R07;#19779D;Kit 8
+R08;#1A60C3;Kit 8
+Y04;#8BDBFA;Kit 8
+B24;#EEFCA5;Kit 9
+D23;#EBDAFC;Kit 9
+H17;#F1EDED;Kit 9
+A22;#F4F57D;Kit 9
+A16;#FFFF9F;Kit 9
+E24;#E1BCE8;Kit 9
+H18;#FFFDF0;Kit 9
+A21;#FFE395;Kit 9
+A17;#FFE36E;Kit 9
+E19;#FEBAD5;Kit 9
+H19;#F6EFE2;Kit 9
+F21;#F7B4C6;Kit 9
+A18;#FEBE7D;Kit 9
+E18;#FFC7DB;Kit 9
+E16;#FFF3EB;Kit 9
+F22;#FDC0D0;Kit 9
+F24;#E698AA;Kit 9
+E17;#FFE2EA;Kit 9
+F16;#FEC2A6;Kit 9
+A19;#FD7C72;Kit 9
+F23;#F67E66;Kit 9
+E20;#D8C7D1;Kit 9
+F17;#E69C79;Kit 9
+H15;#98A6A8;Kit 10
+C22;#67B4BE;Kit 10
+B26;#8D7A35;Kit 10
+A26;#FFC830;Kit 10
+H20;#949FA3;Kit 10
+C23;#C8E2FF;Kit 10
+B32;#9CAB5A;Kit 10
+A25;#FFD67D;Kit 10
+H23;#9A9D94;Kit 10
+C24;#7CC4FF;Kit 10
+B31;#B0E792;Kit 10
+A20;#FFD568;Kit 10
+H22;#CACAD4;Kit 10
+B28;#9EE5B9;Kit 10
+B30;#E2FCB1;Kit 10
+A23;#E6C9B7;Kit 10
+C28;#BBCFED;Kit 10
+C25;#A9E5E5;Kit 10
+B27;#CCE1AF;Kit 10
+G18;#FFE4CC;Kit 10
+C21;#BEDDFF;Kit 10
+C27;#D3DFFA;Kit 10
+B29;#C5E254;Kit 10
+H21;#FFFBE1;Kit 10
+H16;#1D1414;Kit 11
+D25;#494FC7;Kit 11
+F25;#E54B4F;Kit 11
+F15;#D30022;Kit 11
+B23;#303A21;Kit 11
+D22;#333A95;Kit 11
+F20;#CD9391;Kit 11
+F19;#C1444A;Kit 11
+C18;#1D3344;Kit 11
+D24;#7786E5;Kit 11
+G19;#E07935;Kit 11
+G20;#A94023;Kit 11
+B22;#0B3C43;Kit 11
+C20;#176DAF;Kit 11
+F18;#D37C46;Kit 11
+E21;#BD9DA1;Kit 11
+C19;#1887A2;Kit 11
+B21;#156A6B;Kit 11
+G21;#B88558;Kit 11
+E22;#B785A1;Kit 11
+C26;#3CAED8;Kit 11
+B25;#4E846D;Kit 11
+E23;#937A8D;Kit 11
+D26;#DFC2F8;Kit 11</textarea>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button id="applyPalette" class="secondary">Aplicar tabela de cores</button><span id="paletteStatus" class="hint"></span></div>
  <p class="warn" style="margin-top:14px">Tabela carregada com os 261 códigos únicos dos Kits 1 a 11 (Hama Beads 2,6 mm). Cada linha traz o código e o kit de origem.</p>
- <div id="paletteView" class="palette" style="margin-top:12px"></div>
+ <div id="paletteView" style="margin-top:12px"></div>
 </section>
 </div>
 
@@ -474,60 +463,70 @@ Y05;#DF4A9B;Kit 8</textarea>
 <script>
 const $=id=>document.getElementById(id);
 let sourceImage=null, result=null, palette=[];
+function rgbToLab(rgb){
+ const [r,g,b]=rgb.map(v=>{v/=255;return v>0.04045?((v+0.055)/1.055)**2.4:v/12.92;});
+ const l=Math.cbrt(0.4122214708*r+0.5363325363*g+0.0514459929*b);
+ const m=Math.cbrt(0.2119034982*r+0.6806995451*g+0.1073969566*b);
+ const s=Math.cbrt(0.0883024619*r+0.2817188376*g+0.6299787005*b);
+ return [
+  (0.2104542553*l+0.7936177850*m-0.0040720468*s)*100,
+  (1.9779984951*l-2.4285922050*m+0.4505937099*s)*100,
+  (0.0259040371*l+0.7827717662*m-0.8086757660*s)*100
+ ];
+}
+function parsePalette(){
+ const lines=$('paletteText').value.split(/\r?\n/); const p=[];
+ for(const line of lines){if(!line.trim())continue;const parts=line.split(';').map(x=>x.trim());if(parts.length<2||!/^#[0-9a-f]{6}$/i.test(parts[1]))continue;const rgb=hexRgb(parts[1]);p.push({code:parts[0],hex:parts[1].toUpperCase(),name:parts[2]||parts[0],rgb,lab:rgbToLab(rgb)});}
+ return p;
+}
 function hexRgb(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));}
 function rgbToHsl(r,g,b){
  r/=255;g/=255;b/=255;
- const max=Math.max(r,g,b),min=Math.min(r,g,b),l=(max+min)/2;
+ const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
  let h=0,s=0;
- if(max!==min){
-  const d=max-min;
-  s=l>0.5?d/(2-max-min):d/(max+min);
-  if(max===r)h=((g-b)/d+(g<b?6:0));
-  else if(max===g)h=((b-r)/d+2);
-  else h=((r-g)/d+4);
+ if(mx!==mn){
+  const d=mx-mn;
+  s=l>0.5?d/(2-mx-mn):d/(mx+mn);
+  if(mx===r)h=(g-b)/d+(g<b?6:0);
+  else if(mx===g)h=(b-r)/d+2;
+  else h=(r-g)/d+4;
   h*=60;
  }
  return {h,s,l};
 }
-function sortPalette(list){
- const mode=$('paletteSort').value;
- if(mode==='spectrum'){
-  return [...list].sort((a,b)=>{
-   const ha=rgbToHsl(...a.rgb),hb=rgbToHsl(...b.rgb);
-   const aNeutral=ha.s<0.12||ha.l<0.07||ha.l>0.96;
-   const bNeutral=hb.s<0.12||hb.l<0.07||hb.l>0.96;
-   if(aNeutral!==bNeutral)return aNeutral?1:-1;
-   if(aNeutral&&bNeutral)return ha.l-hb.l||a.code.localeCompare(b.code,'pt-BR',{numeric:true});
-   const hueBinA=Math.round(ha.h/12),hueBinB=Math.round(hb.h/12);
-   if(hueBinA!==hueBinB)return hueBinA-hueBinB;
-   if(Math.abs(ha.l-hb.l)>0.04)return ha.l-hb.l;
-   return hb.s-ha.s||a.code.localeCompare(b.code,'pt-BR',{numeric:true});
-  });
- }
- return [...list].sort((a,b)=>a.code.localeCompare(b.code,'pt-BR',{numeric:true,sensitivity:'base'}));
+function colorGroup(rgb){
+ const {h,s,l}=rgbToHsl(...rgb);
+ if(s<0.14||l<=0.08||l>=0.95)return 'Brancos, Cinzas e Pretos';
+ if(h>=12&&h<52&&(l<0.42||s<0.48||(l>0.76&&h<42)))return 'Marrons, Beges e Pele';
+ if(h>=342||h<15)return 'Vermelhos';
+ if(h>=15&&h<68)return 'Laranjas e Amarelos';
+ if(h>=68&&h<165)return 'Verdes';
+ if(h>=165&&h<255)return 'Azuis e Turquesas';
+ if(h>=255&&h<295)return 'Roxos e Lilases';
+ return 'Rosas e Magentas';
 }
-function parsePalette(){
- const lines=$('paletteText').value.split(/\r?\n/); const p=[];
- for(const line of lines){if(!line.trim())continue;const parts=line.split(';').map(x=>x.trim());if(parts.length<2||!/^#[0-9a-f]{6}$/i.test(parts[1]))continue;p.push({code:parts[0],hex:parts[1].toUpperCase(),name:parts[2]||parts[0],rgb:hexRgb(parts[1])});}
- return p;
-}
-function renderPalette(syncTextarea=false){
- palette=sortPalette(parsePalette());
- if(syncTextarea){
-  $('paletteText').value=palette.map(c=>`${c.code};${c.hex};${c.name}`).join('\n');
+const GROUP_ORDER=['Brancos, Cinzas e Pretos','Vermelhos','Rosas e Magentas','Laranjas e Amarelos','Marrons, Beges e Pele','Verdes','Azuis e Turquesas','Roxos e Lilases'];
+function renderPalette(){
+ palette=parsePalette();
+ const groups=new Map(GROUP_ORDER.map(g=>[g,[]]));
+ for(const c of palette){
+  const g=colorGroup(c.rgb);
+  if(!groups.has(g))groups.set(g,[]);
+  groups.get(g).push({...c,hsl:rgbToHsl(...c.rgb)});
  }
- $('paletteView').innerHTML=palette.map(c=>`<div class="swatch"><span class="chip" style="background:${c.hex}"></span><span><b>${esc(c.code)}</b><br><small>${esc(c.name)} · ${c.hex}</small></span></div>`).join('');
- const modeLabel=$('paletteSort').value==='spectrum'?'espectro de cores':'ordem alfabética';
- $('paletteStatus').textContent=`${palette.length} cores carregadas (${modeLabel}).`;
+ $('paletteView').innerHTML=[...groups.entries()].filter(([,arr])=>arr.length).map(([name,arr])=>{
+  arr.sort((a,b)=>b.hsl.l-a.hsl.l||a.code.localeCompare(b.code,'pt-BR',{numeric:true}));
+  return `<div class="palette-group"><h4>${esc(name)} <span>${arr.length}</span></h4><div class="palette">${arr.map(c=>`<div class="swatch"><span class="chip" style="background:${c.hex}"></span><span><b>${esc(c.code)}</b><br><small>${esc(c.name)} · ${c.hex}</small></span></div>`).join('')}</div></div>`;
+ }).join('');
+ $('paletteStatus').textContent=`${palette.length} cores carregadas em grupos.`;
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-$('applyPalette').onclick=()=>{renderPalette(true);if(sourceImage)convert();};
-$('paletteSort').onchange=()=>{renderPalette(true);};
+$('applyPalette').onclick=()=>{renderPalette();if(sourceImage)convert();};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{sourceImage=img;$('convert').disabled=false;$('width').value=$('boardW').value||52;convert();};img.src=URL.createObjectURL(f);};
 $('convert').onclick=convert;
-['width','maxH','scale','boardW','boardH','ignoreBg','blockSize'].forEach(id=>$(id).addEventListener('change',()=>{if(sourceImage)convert();}));
+['width','maxH','scale','boardW','boardH','ignoreBg','blockSize','mergeColors','colorMode'].forEach(id=>$(id).addEventListener('change',()=>{if(sourceImage)convert();}));
 $('pixelMode').addEventListener('change',()=>{$('customBlockWrap').style.display=$('pixelMode').value==='custom'?'block':'none';if(sourceImage)convert();});
-function nearest(rgb){let best=null,dist=Infinity;for(const c of palette){const d=(rgb[0]-c.rgb[0])**2+(rgb[1]-c.rgb[1])**2+(rgb[2]-c.rgb[2])**2;if(d<dist){dist=d;best=c;}}return best;}
+function nearest(rgb){const [L,a,b]=rgbToLab(rgb);let best=null,dist=Infinity;for(const c of palette){const [cL,ca,cb]=c.lab;const d=((L-cL)*0.6)**2+(a-ca)**2+(b-cb)**2;if(d<dist){dist=d;best=c;}}return best;}
 function detectPixelGrid(img){
  const W=img.naturalWidth,H=img.naturalHeight;
  if(W<8||H<8)return null;
@@ -572,7 +571,100 @@ function detectPixelGrid(img){
  if(!best)return null;
  // Escolhe a menor grade que captura praticamente toda a energia dos picos (evita subdividir cada pixel em 2x2).
  const chosen=candidates.find(c=>c.ratio>=bestScore*0.92)||best;
- return {cols:chosen.cols,rows:chosen.rows,sX:chosen.sX,sY:chosen.sY,data:d,W,H};
+ return {cols:chosen.cols,rows:chosen.rows,sX:chosen.sX,sY:chosen.sY,x0:0,y0:0,data:d,W,H};
+}
+function detectChartGrid(img,boardW,boardH){
+ const W=img.naturalWidth,H=img.naturalHeight;
+ if(W<150||H<150)return null;
+ const c=document.createElement('canvas');c.width=W;c.height=H;
+ const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
+ const d=ctx.getImageData(0,0,W,H).data;
+ const findLines=(isCol)=>{
+  const len=isCol?W:H,span=isCol?H:W,s0=Math.floor(span*0.08),s1=Math.floor(span*0.92);
+  const counts=new Int32Array(len);
+  for(let i=0;i<len;i++){
+   let cnt=0;
+   for(let j=s0;j<s1;j+=2){const idx=(isCol?(j*W+i):(i*W+j))*4;if(d[idx]<215&&d[idx+1]<215&&d[idx+2]<215)cnt++;}
+   counts[i]=cnt;
+  }
+  const thresh=(s1-s0)/2*0.38;
+  const rawPeaks=[];
+  for(let i=2;i<len-2;i++){if(counts[i]>thresh&&counts[i]>=counts[i-1]&&counts[i]>=counts[i+1])rawPeaks.push(i);}
+  const peaks=[];
+  for(const p of rawPeaks){if(!peaks.length||p-peaks[peaks.length-1].last>4)peaks.push({sum:p,n:1,last:p});else{const pk=peaks[peaks.length-1];pk.sum+=p;pk.n++;pk.last=p;}}
+  return peaks.map(pk=>pk.sum/pk.n);
+ };
+ const xp=findLines(true),yp=findLines(false);
+ if(xp.length>=4&&yp.length>=4){
+  const medianStep=arr=>{const diffs=[];for(let i=1;i<arr.length;i++){const df=arr[i]-arr[i-1];if(df>=20)diffs.push(df);}if(!diffs.length)return 0;diffs.sort((a,b)=>a-b);return diffs[Math.floor(diffs.length/2)];};
+  const stepX=medianStep(xp),stepY=medianStep(yp);
+  if(stepX&&stepY&&Math.abs(stepX-stepY)/stepX<=0.08){
+   const sub=stepX/5>30?10:5;
+   const cellW=stepX/sub,cellH=stepY/sub;
+   if(cellW>=6&&cellW<=35){
+    const spanCols=Math.round((xp[xp.length-1]-xp[0])/cellW);
+    const spanRows=Math.round((yp[yp.length-1]-yp[0])/cellH);
+    if(spanCols<=boardW&&spanRows<=boardH){
+     const alignStart=(firstPeak,spanCount,totalTarget,cellPx,maxDim)=>{
+      const rem=totalTarget-spanCount;
+      let bestStart=firstPeak-Math.floor(rem/2)*cellPx,bestScore=-1;
+      for(let k=0;k<=rem;k++){
+       const cand=firstPeak-k*cellPx;
+       if(cand<0||cand+totalTarget*cellPx>maxDim)continue;
+       const distEdge=Math.abs(cand-(maxDim-(cand+totalTarget*cellPx)));
+       const score=1/(1+distEdge);
+       if(score>bestScore){bestScore=score;bestStart=cand;}
+      }
+      return bestStart;
+     };
+     const x0=alignStart(xp[0],spanCols,boardW,cellW,W);
+     const y0=alignStart(yp[0],spanRows,boardH,cellH,H);
+     return {cols:boardW,rows:boardH,sX:cellW,sY:cellH,x0,y0,data:d,W,H};
+    }
+   }
+  }
+ }
+ // Tenta detectar grade fina clara (ex.: linhas cinza/azul-claro de 1 em 1 célula).
+ const scoreAxis=(isCol)=>{
+  const len=isCol?W:H,span=isCol?H:W,sc=new Float64Array(len);
+  for(let i=1;i<len-1;i++){
+   let sum=0;
+   for(let j=0;j<span;j+=3){
+    const idx=(isCol?(j*W+i):(i*W+j))*4,idx0=idx-(isCol?4:W*4),idx2=idx+(isCol?4:W*4);
+    const r=d[idx],g=d[idx+1],b=d[idx+2],r0=d[idx0],r2=d[idx2];
+    if(r<246&&g<246&&b<246&&r0>245&&r2>245)sum+=3;
+    else if(Math.abs(r-r0)+Math.abs(d[idx+1]-d[idx0+1])+Math.abs(d[idx+2]-d[idx0+2])>40)sum+=1;
+   }
+   sc[i]=sum;
+  }
+  return sc;
+ };
+ const cs=scoreAxis(true),rs=scoreAxis(false);
+ const maxC=Math.min(120,Math.floor(W/8));
+ let maxAvg=0;
+ const cands=[];
+ for(let cols=10;cols<=maxC;cols++){
+  const sX=W/cols,rows=Math.round(H/sX),sY=H/rows;
+  if(rows<10||Math.abs(sX-sY)/sX>0.08)continue;
+  const bestPhase=(sc,len,count,step)=>{
+   let bPh=0,bSum=0;
+   for(let ph=0;ph<step;ph+=1){
+    let sm=0;
+    for(let k=0;k<count;k++){const g=Math.round(ph+k*step);if(g>=1&&g<len-1)sm+=Math.max(sc[g],sc[g-1],sc[g+1]);}
+    if(sm>bSum){bSum=sm;bPh=ph;}
+   }
+   return {ph:bPh,avg:bSum/count};
+  };
+  const px=bestPhase(cs,W,cols,sX),py=bestPhase(rs,H,rows,sY);
+  const avg=(px.avg+py.avg)/2;
+  cands.push({cols,rows,sX,sY,phX:px.ph,phY:py.ph,avg});
+  if(avg>maxAvg)maxAvg=avg;
+ }
+ const chosen=[...cands].reverse().find(c=>c.avg>=maxAvg*0.82);
+ if(!chosen||maxAvg<20)return null;
+ const x0=chosen.phX,y0=chosen.phY;
+ const fCols=Math.max(1,Math.floor((W-x0)/chosen.sX)),fRows=Math.max(1,Math.floor((H-y0)/chosen.sY));
+ return {cols:fCols,rows:fRows,sX:chosen.sX,sY:chosen.sY,x0,y0,data:d,W,H};
 }
 function convert(){
  if(!sourceImage)return;if(!palette.length)renderPalette();if(!palette.length){alert('Adicione pelo menos uma cor válida à tabela.');return;}
@@ -586,12 +678,12 @@ function convert(){
   const cols=Math.max(1,Math.round(W/bs)),rows=Math.max(1,Math.round(H/bs));
   const c=document.createElement('canvas');c.width=W;c.height=H;
   const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
-  return {cols,rows,sX:W/cols,sY:H/rows,data:ctx.getImageData(0,0,W,H).data,W,H};
+  return {cols,rows,sX:W/cols,sY:H/rows,x0:0,y0:0,data:ctx.getImageData(0,0,W,H).data,W,H};
  }
  const mode=$('pixelMode').value;
  const isAuto=mode==='auto';
  const manualBlock=mode==='custom'?Math.max(1,parseFloat($('blockSize').value)||1):(isAuto?1:parseFloat(mode));
- const detected=isAuto?detectPixelGrid(sourceImage):(manualBlock>1?sampleManualGrid(sourceImage,manualBlock):null);
+ const detected=isAuto?(detectPixelGrid(sourceImage)||detectChartGrid(sourceImage,boardW,boardH)):(manualBlock>1?sampleManualGrid(sourceImage,manualBlock):null);
  const srcW=detected?detected.cols:sourceImage.naturalWidth;
  const srcH=detected?detected.rows:sourceImage.naturalHeight;
  const fit=Math.min(1,requestedW/srcW,requestedH/srcH);
@@ -600,25 +692,49 @@ function convert(){
  $('gridDetectInfo').textContent=detected
   ?`${isAuto?'Grade detectada':'Grade ajustada'}: ${detected.cols} × ${detected.rows} beads (1 pixel da arte = 1 bead).`
   :(isAuto?'Nenhuma ampliação detectada; usando resolução original até o limite máximo.':'Usando imagem original (1:1).');
+ function sampleDominantCell(d,W,H,x0,y0,x1,y1){
+  const cw=x1-x0,ch=y1-y0;
+  if(cw<3||ch<3){
+   const px=Math.min(W-1,Math.max(0,Math.floor((x0+x1)/2))),py=Math.min(H-1,Math.max(0,Math.floor((y0+y1)/2)));
+   const i=(py*W+px)*4;return [d[i],d[i+1],d[i+2],d[i+3]];
+  }
+  const padX=cw>=6?cw*0.16:0,padY=ch>=6?ch*0.16:0;
+  const sx=Math.max(0,Math.floor(x0+padX)),ex=Math.min(W-1,Math.floor(x1-padX));
+  const sy=Math.max(0,Math.floor(y0+padY)),ey=Math.min(H-1,Math.floor(y1-padY));
+  const buckets=new Map();
+  let best=null,bestCount=0;
+  for(let y=sy;y<=ey;y++)for(let x=sx;x<=ex;x++){
+   const i=(y*W+x)*4;
+   const key=d[i+3]<128?-1:(((d[i]>>3)<<10)|((d[i+1]>>3)<<5)|(d[i+2]>>3));
+   let b=buckets.get(key);
+   if(!b){b={count:0,r:0,g:0,b:0,a:0};buckets.set(key,b);}
+   b.count++;b.r+=d[i];b.g+=d[i+1];b.b+=d[i+2];b.a+=d[i+3];
+   if(b.count>bestCount){bestCount=b.count;best=b;}
+  }
+  if(!best)return [255,255,255,255];
+  return [Math.round(best.r/best.count),Math.round(best.g/best.count),Math.round(best.b/best.count),Math.round(best.a/best.count)];
+ }
  const raw=[];
  if(detected&&fit===1){
-  const d=detected.data,W=detected.W,H=detected.H;
-  for(let y=0;y<h;y++){const row=[];const py=Math.min(H-1,Math.floor((y+0.5)*detected.sY));for(let x=0;x<w;x++){const px=Math.min(W-1,Math.floor((x+0.5)*detected.sX));const i=(py*W+px)*4;row.push([d[i],d[i+1],d[i+2],d[i+3]]);}raw.push(row);}
+  const d=detected.data,W=detected.W,H=detected.H,ox=detected.x0||0,oy=detected.y0||0;
+  for(let y=0;y<h;y++){const row=[];for(let x=0;x<w;x++){row.push(sampleDominantCell(d,W,H,ox+x*detected.sX,oy+y*detected.sY,ox+(x+1)*detected.sX,oy+(y+1)*detected.sY));}raw.push(row);}
  }else if(detected){
   const clean=document.createElement('canvas');clean.width=detected.cols;clean.height=detected.rows;
   const cctx=clean.getContext('2d');const imgData=cctx.createImageData(detected.cols,detected.rows);
-  const d=detected.data,W=detected.W,H=detected.H;
-  for(let y=0;y<detected.rows;y++){const py=Math.min(H-1,Math.floor((y+0.5)*detected.sY));for(let x=0;x<detected.cols;x++){const px=Math.min(W-1,Math.floor((x+0.5)*detected.sX));const si=(py*W+px)*4,di=(y*detected.cols+x)*4;imgData.data[di]=d[si];imgData.data[di+1]=d[si+1];imgData.data[di+2]=d[si+2];imgData.data[di+3]=d[si+3];}}
+  const d=detected.data,W=detected.W,H=detected.H,ox=detected.x0||0,oy=detected.y0||0;
+  for(let y=0;y<detected.rows;y++)for(let x=0;x<detected.cols;x++){const p=sampleDominantCell(d,W,H,ox+x*detected.sX,oy+y*detected.sY,ox+(x+1)*detected.sX,oy+(y+1)*detected.sY);const di=(y*detected.cols+x)*4;imgData.data[di]=p[0];imgData.data[di+1]=p[1];imgData.data[di+2]=p[2];imgData.data[di+3]=p[3];}
   cctx.putImageData(imgData,0,0);
   const temp=document.createElement('canvas');temp.width=w;temp.height=h;
   const tctx=temp.getContext('2d',{willReadFrequently:true});tctx.imageSmoothingEnabled=false;tctx.drawImage(clean,0,0,w,h);
   const pixels=tctx.getImageData(0,0,w,h).data;
   for(let y=0;y<h;y++){const row=[];for(let x=0;x<w;x++){const i=(y*w+x)*4;row.push([pixels[i],pixels[i+1],pixels[i+2],pixels[i+3]]);}raw.push(row);}
  }else{
-  const temp=document.createElement('canvas');temp.width=w;temp.height=h;
-  const tctx=temp.getContext('2d',{willReadFrequently:true});tctx.imageSmoothingEnabled=false;tctx.drawImage(sourceImage,0,0,w,h);
-  const pixels=tctx.getImageData(0,0,w,h).data;
-  for(let y=0;y<h;y++){const row=[];for(let x=0;x<w;x++){const i=(y*w+x)*4;row.push([pixels[i],pixels[i+1],pixels[i+2],pixels[i+3]]);}raw.push(row);}
+  const W=sourceImage.naturalWidth,H=sourceImage.naturalHeight;
+  const srcC=document.createElement('canvas');srcC.width=W;srcC.height=H;
+  const sctx=srcC.getContext('2d',{willReadFrequently:true});sctx.drawImage(sourceImage,0,0);
+  const d=sctx.getImageData(0,0,W,H).data;
+  const cw=W/w,ch=H/h;
+  for(let y=0;y<h;y++){const row=[];for(let x=0;x<w;x++){row.push(sampleDominantCell(d,W,H,x*cw,y*ch,(x+1)*cw,(y+1)*ch));}raw.push(row);}
  }
  const bgMask=Array.from({length:h},()=>new Uint8Array(w));
  if($('ignoreBg').checked){
@@ -636,8 +752,76 @@ function convert(){
    }
   }
  }
+ // Limpeza automática de ruído de compressão JPG/anti-aliasing em OKLab (dE <= 5.5):
+ // agrupa apenas micro-variações imperceptíveis da mesma cor sem alterar nenhuma cor real.
+ const cellRgb=Array.from({length:h},()=>new Array(w).fill(null));
+ const rawFreq=new Map(),rawRgbMap=new Map();
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if(bgMask[y][x])continue;
+  const p=raw[y][x],a=p[3]/255;
+  const rgb=[0,1,2].map(k=>Math.round(p[k]*a+255*(1-a)));
+  cellRgb[y][x]=rgb;
+  const key=(rgb[0]<<16)|(rgb[1]<<8)|rgb[2];
+  rawFreq.set(key,(rawFreq.get(key)||0)+1);
+  if(!rawRgbMap.has(key))rawRgbMap.set(key,rgb);
+ }
+ const clusters=[];
+ const keyToCluster=new Map();
+ for(const [key,cnt] of [...rawFreq.entries()].sort((a,b)=>b[1]-a[1])){
+  const rgb=rawRgbMap.get(key),lab=rgbToLab(rgb);
+  let bestIdx=-1,bestD=Infinity;
+  for(let i=0;i<clusters.length;i++){
+   const cl=clusters[i].lab;
+   const d=Math.hypot(lab[0]-cl[0],lab[1]-cl[1],lab[2]-cl[2]);
+   if(d<=5.5&&d<bestD){bestD=d;bestIdx=i;}
+  }
+  if(bestIdx>=0){
+   const cl=clusters[bestIdx];
+   cl.count+=cnt;cl.r+=rgb[0]*cnt;cl.g+=rgb[1]*cnt;cl.b+=rgb[2]*cnt;
+   cl.rgb=[Math.round(cl.r/cl.count),Math.round(cl.g/cl.count),Math.round(cl.b/cl.count)];
+   cl.lab=rgbToLab(cl.rgb);
+   keyToCluster.set(key,cl);
+  }else{
+   const cl={count:cnt,r:rgb[0]*cnt,g:rgb[1]*cnt,b:rgb[2]*cnt,rgb:[...rgb],lab};
+   clusters.push(cl);
+   keyToCluster.set(key,cl);
+  }
+ }
+ const exactColors=$('colorMode').value==='exact';
+ const exactCache=new Map();
+ function exactColor(rgb){
+  const hex='#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+  if(!exactCache.has(hex)){
+   const ref=nearest(rgb);
+   exactCache.set(hex,{code:hex,hex,name:ref?`Mais próxima: ${ref.code} (${ref.name})`:'Cor da imagem',rgb,lab:rgbToLab(rgb)});
+  }
+  return exactCache.get(hex);
+ }
  const base=[];
- for(let y=0;y<h;y++){const row=[];for(let x=0;x<w;x++){if(bgMask[y][x]){row.push(null);continue;}const p=raw[y][x];const a=p[3]/255;const rgb=[0,1,2].map(k=>Math.round(p[k]*a+255*(1-a)));row.push(nearest(rgb));}base.push(row);}
+ for(let y=0;y<h;y++){const row=[];for(let x=0;x<w;x++){const r0=cellRgb[y][x];if(!r0){row.push(null);continue;}const cl=keyToCluster.get((r0[0]<<16)|(r0[1]<<8)|r0[2]);const rgb=cl?cl.rgb:r0;row.push(exactColors?exactColor(rgb):nearest(rgb));}base.push(row);}
+ const mergeThresh=parseFloat($('mergeColors').value)||0;
+ if(mergeThresh>0){
+  const freq=new Map(),colorObj=new Map();
+  for(const row of base)for(const c of row)if(c){freq.set(c.code,(freq.get(c.code)||0)+1);colorObj.set(c.code,c);}
+  const used=[...freq.keys()].map(code=>({color:colorObj.get(code),count:freq.get(code)})).sort((a,b)=>b.count-a.count);
+  const remap=new Map();
+  for(let i=used.length-1;i>=0;i--){
+   const u=used[i];
+   let bestTarget=null,bestDist=Infinity;
+   for(let j=0;j<i;j++){
+    const k=used[j];
+    if(remap.has(k.color.code))continue;
+    const [L1,a1,b1]=u.color.lab,[L2,a2,b2]=k.color.lab;
+    const dist=Math.hypot((L1-L2)*0.6,a1-a2,b1-b2);
+    if(mergeThresh<=12&&dist>5&&u.count>Math.max(6,k.count*0.25))continue;
+    if(dist<=mergeThresh&&dist<bestDist){bestDist=dist;bestTarget=k.color;}
+   }
+   if(bestTarget)remap.set(u.color.code,bestTarget);
+  }
+  if(remap.size){
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=base[y][x];if(c&&remap.has(c.code))base[y][x]=remap.get(c.code);}
+  }
+ }
  const finalW=w*scale,finalH=h*scale;const cell=18;
  const boardsX=Math.ceil(finalW/boardW),boardsY=Math.ceil(finalH/boardH);
  // A prévia mostra a(s) placa(s) inteira(s) com o projeto centralizado no meio.
@@ -673,7 +857,7 @@ function convert(){
  $('download').disabled=false;$('csv').disabled=false;
  updateCostSheet();
 }
-$('grid').addEventListener('mousemove',e=>{if(!result)return;const r=e.target.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)*e.target.width/r.width/result.cell);const y=Math.floor((e.clientY-r.top)*e.target.height/r.height/result.cell);if(x<0||y<0||x>=result.viewW||y>=result.viewH)return;const ax=x-result.offsetX,ay=y-result.offsetY;const c=(ax>=0&&ay>=0&&ax<result.w&&ay<result.h)?result.base[Math.floor(ay/result.scale)][Math.floor(ax/result.scale)]:null;if(!c){$('hoverInfo').textContent=`Placa: coluna ${x+1}, linha ${y+1} (pino livre).`;return;}$('hoverInfo').textContent=`${c.code} (${c.name}) · Arte: coluna ${ax+1}, linha ${ay+1} · Placa: coluna ${x+1}, linha ${y+1}.`;});
+$('grid').addEventListener('mousemove',e=>{if(!result)return;const r=e.target.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)*e.target.width/r.width/result.cell);const y=Math.floor((e.clientY-r.top)*e.target.height/r.height/result.cell);if(x<0||y<0||x>=result.viewW||y>=result.viewH)return;const ax=x-result.offsetX,ay=y-result.offsetY;const c=(ax>=0&&ay>=0&&ax<result.w&&ay<result.h)?result.base[Math.floor(ay/result.scale)][Math.floor(ax/result.scale)]:null;if(!c){$('hoverInfo').textContent=`Placa: coluna ${x+1}, linha ${y+1} (pino livre).`;return;}$('hoverInfo').innerHTML=`<span class="chip" style="display:inline-block;width:14px;height:14px;vertical-align:middle;margin-right:5px;background:${c.hex}"></span><b>${esc(c.code)}</b> (${esc(c.name)}) · <code>${c.hex}</code> · RGB(${c.rgb.join(', ')}) · Arte: ${ax+1},${ay+1} · Placa: ${x+1},${y+1}`;});
 $('download').onclick=()=>{const a=document.createElement('a');a.download='projeto-hamabeads.png';a.href=$('grid').toDataURL('image/png');a.click();};
 $('csv').onclick=()=>{if(!result)return;const rows=[['Codigo','Nome','HEX','Quantidade','Posicoes_XY']];for(const [code,v] of result.counts){rows.push([code,v.color.name,v.color.hex,v.count,result.coords.get(code).join(' | ')]);}const csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lista-hamabeads.csv';a.click();URL.revokeObjectURL(a.href);};
 document.querySelectorAll('.tab-btn').forEach(btn=>btn.onclick=()=>{
