@@ -75,6 +75,7 @@ input[type=range]{width:100%;accent-color:#2459c4;cursor:pointer}
     <div><label for="maxH">Altura máxima (peças)</label><input id="maxH" type="number" min="1" max="300" value="52"></div>
     <div style="grid-column:1/-1"><label for="scale">Tamanho do pixel (beads por pixel)</label><select id="scale"><option value="1" selected>1 bead por pixel (1×1 — tamanho original)</option><option value="2">4 beads por pixel (2×2 — dobra largura e altura)</option><option value="3">9 beads por pixel (3×3 — triplica largura e altura)</option><option value="4">16 beads por pixel (4×4)</option><option value="5">25 beads por pixel (5×5)</option></select></div>
     <div style="grid-column:1/-1"><label for="pixelMode">Conversão dos pixels (1 pixel da arte = 1 bead)</label><select id="pixelMode"><option value="auto" selected>Automático (detectar 1 pixel = 1 bead)</option><option value="1">1:1 — sem redução (imagem já está em tamanho real)</option><option value="2">Cada pixel da arte veio com 4 peças (2×2) → virar 1 bead</option><option value="3">Cada pixel da arte veio com 9 peças (3×3) → virar 1 bead</option><option value="4">Cada pixel da arte veio com 16 peças (4×4) → virar 1 bead</option><option value="custom">Outro tamanho...</option></select><div id="customBlockWrap" style="display:none;margin-top:8px"><input id="blockSize" type="number" step="0.1" min="1" max="100" value="1" placeholder="Quantos px tem cada bloco"></div><small id="gridDetectInfo" style="display:block;margin-top:4px"></small></div>
+    <div style="grid-column:1/-1"><label for="sampleMode">Leitura de cada quadradinho da grade</label><select id="sampleMode"><option value="auto" selected>Automático (centro exato na pixel art / dominante em gráficos)</option><option value="center">Centro exato (1 pixel central — evita degradê/embaçamento)</option><option value="dominant">Cor dominante do centro (melhor para JPG com ruído ou textos)</option></select></div>
     <div style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;font-weight:600;margin:0;cursor:pointer"><input id="ignoreBg" type="checkbox" checked style="width:auto">Ignorar fundo branco/transparente ao redor da arte</label><small style="display:block;margin-top:4px">O pegboard já é branco; mantém apenas o branco interno do desenho.</small></div>
     <div style="grid-column:1/-1"><label for="colorMode">Cores da prévia</label><select id="colorMode"><option value="palette" selected>Códigos MARD oficiais (Kits 1–11)</option><option value="exact">Cores exatas em HEX da imagem</option></select></div>
     <div style="grid-column:1/-1"><label for="mergeColors">Simplificar paleta (opcional)</label><select id="mergeColors"><option value="0" selected>Padrão (limpa só ruído de JPG, mantém todas as cores reais)</option><option value="12">Suave (reduz tons bem próximos)</option><option value="18">Médio (menos cores para comprar/montar)</option><option value="26">Forte (simplifica bastante a paleta)</option></select></div>
@@ -599,7 +600,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 $('applyPalette').onclick=()=>{renderPalette();if(sourceImage)convert();};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{sourceImage=img;$('convert').disabled=false;$('width').value=$('boardW').value||52;convert();};img.src=URL.createObjectURL(f);};
 $('convert').onclick=convert;
-['width','maxH','scale','boardW','boardH','ignoreBg','blockSize','mergeColors','colorMode'].forEach(id=>$(id).addEventListener('change',()=>{if(sourceImage)convert();}));
+['width','maxH','scale','boardW','boardH','ignoreBg','blockSize','mergeColors','colorMode','sampleMode'].forEach(id=>$(id).addEventListener('change',()=>{if(sourceImage)convert();}));
 $('pixelMode').addEventListener('change',()=>{$('customBlockWrap').style.display=$('pixelMode').value==='custom'?'block':'none';if(sourceImage)convert();});
 function nearest(rgb){
  const cie=rgbToCieLab(rgb);
@@ -653,7 +654,7 @@ function detectPixelGrid(img){
  }
  if(!best)return null;
  const chosen=candidates.find(c=>c.ratio>=bestScore*0.92)||best;
- return {cols:chosen.cols,rows:chosen.rows,sX:chosen.sX,sY:chosen.sY,x0:0,y0:0,data:d,W,H};
+ return {cols:chosen.cols,rows:chosen.rows,sX:chosen.sX,sY:chosen.sY,x0:0,y0:0,data:d,W,H,kind:'pixel'};
 }
 function detectChartGrid(img,boardW,boardH){
  const W=img.naturalWidth,H=img.naturalHeight;
@@ -701,7 +702,7 @@ function detectChartGrid(img,boardW,boardH){
      };
      const x0=alignStart(xp[0],spanCols,boardW,cellW,W);
      const y0=alignStart(yp[0],spanRows,boardH,cellH,H);
-     return {cols:boardW,rows:boardH,sX:cellW,sY:cellH,x0,y0,data:d,W,H};
+     return {cols:boardW,rows:boardH,sX:cellW,sY:cellH,x0,y0,data:d,W,H,kind:'chart'};
     }
    }
   }
@@ -745,7 +746,7 @@ function detectChartGrid(img,boardW,boardH){
  if(!chosen||maxAvg<20)return null;
  const x0=chosen.phX,y0=chosen.phY;
  const fCols=Math.max(1,Math.floor((W-x0)/chosen.sX)),fRows=Math.max(1,Math.floor((H-y0)/chosen.sY));
- return {cols:fCols,rows:fRows,sX:chosen.sX,sY:chosen.sY,x0,y0,data:d,W,H};
+ return {cols:fCols,rows:fRows,sX:chosen.sX,sY:chosen.sY,x0,y0,data:d,W,H,kind:'chart'};
 }
 function renderProject(base,w,h,scale,boardW,boardH){
  const finalW=w*scale,finalH=h*scale;const cell=18;
@@ -831,9 +832,11 @@ function convert(){
  $('gridDetectInfo').textContent=detected
   ?`${isAuto?'Grade detectada':'Grade ajustada'}: ${detected.cols} × ${detected.rows} beads (1 pixel da arte = 1 bead).`
   :(isAuto?'Nenhuma ampliação detectada; usando resolução original até o limite máximo.':'Usando imagem original (1:1).');
+ const sampleMode=$('sampleMode').value;
+ const useCenter=sampleMode==='center'||(sampleMode==='auto'&&(!detected||detected.kind!=='chart'));
  function sampleDominantCell(d,W,H,x0,y0,x1,y1){
   const cw=x1-x0,ch=y1-y0;
-  if(cw<3||ch<3){
+  if(useCenter||cw<3||ch<3){
    const px=Math.min(W-1,Math.max(0,Math.floor((x0+x1)/2))),py=Math.min(H-1,Math.max(0,Math.floor((y0+y1)/2)));
    const i=(py*W+px)*4;return [d[i],d[i+1],d[i+2],d[i+3]];
   }
