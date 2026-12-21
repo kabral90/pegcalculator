@@ -25,9 +25,14 @@ canvas{image-rendering:pixelated;display:block;max-width:100%;max-height:68vh;wi
 .kit-pill.active{background:#2459c4;color:white}
 .kit-search{width:190px!important;padding:6px 10px!important;font-size:13px}
 .swatch{display:flex;align-items:center;gap:8px;border:1px solid #e2e6ed;border-radius:8px;padding:8px;font-size:13px}
-.summary-swatch{justify-content:space-between;flex-wrap:wrap}
+.summary-swatch{flex-direction:column;align-items:stretch;gap:6px}
+.summary-swatch .swatch-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .summary-swatch .swatch-info{display:flex;align-items:center;gap:8px;min-width:0}
 .swap-select{width:auto!important;max-width:145px;padding:5px 8px!important;font-size:12px;background:#f8f9fc!important}
+.suggest-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed #e8ebf1}
+.suggest-pill{display:inline-flex;align-items:center;gap:5px;background:#f3f6fc;color:#263a60;border:1px solid #d9e2f2;border-radius:99px;padding:3px 8px;font-size:11px;font-weight:650;cursor:pointer}
+.suggest-pill:hover{background:#eaf0fc;border-color:#2459c4}
+.suggest-pill .mini-chip{width:11px;height:11px;border-radius:3px;border:1px solid #0002;flex:none}
 .chip{width:25px;height:25px;border:1px solid #0002;border-radius:5px;flex:none}
 textarea{min-height:130px;font-family:ui-monospace,monospace;font-size:12px}
 table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:8px;border-bottom:1px solid #e8ebf1}th{background:#f5f7fb;position:sticky;top:0}
@@ -474,7 +479,7 @@ D26;#DFC2F8;Kit 11</textarea>
 </div>
 <script>
 const $=id=>document.getElementById(id);
-let sourceImage=null, result=null, palette=[], originalBase=null, hasSwaps=false;
+let sourceImage=null, result=null, palette=[], originalBase=null, origRgbGrid=null, hasSwaps=false;
 function rgbToLab(rgb){
  const [r,g,b]=rgb.map(v=>{v/=255;return v>0.04045?((v+0.055)/1.055)**2.4:v/12.92;});
  const l=Math.cbrt(0.4122214708*r+0.5363325363*g+0.0514459929*b);
@@ -778,23 +783,42 @@ function renderProject(base,w,h,scale,boardW,boardH){
  $('boardCount').textContent=(boardsX*boardsY).toLocaleString('pt-BR');
  $('boardLayout').textContent=`${boardsX} × ${boardsY}`;
  const sortedPalette=[...palette].sort((a,b)=>a.code.localeCompare(b.code,'pt-BR',{numeric:true}));
+ const avgRgbByCode=new Map();
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const c=base[y][x];
+  const r0=origRgbGrid&&origRgbGrid[y]?origRgbGrid[y][x]:null;
+  if(!c||!r0)continue;
+  let acc=avgRgbByCode.get(c.code);
+  if(!acc){acc={r:0,g:0,b:0,n:0};avgRgbByCode.set(c.code,acc);}
+  acc.r+=r0[0];acc.g+=r0[1];acc.b+=r0[2];acc.n++;
+ }
+ function getSuggestions(color){
+  const acc=avgRgbByCode.get(color.code);
+  const targetCie=acc&&acc.n?rgbToCieLab([Math.round(acc.r/acc.n),Math.round(acc.g/acc.n),Math.round(acc.b/acc.n)]):color.cie;
+  return palette.filter(p=>p.code!==color.code).map(p=>({p,d:ciede2000(targetCie,p.cie)})).sort((a,b)=>a.d-b.d).slice(0,5).map(x=>x.p);
+ }
+ function applySwap(oldCode,newCode){
+  if(!newCode||newCode===oldCode)return;
+  const targetColor=palette.find(p=>p.code===newCode);
+  if(!targetColor)return;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   if(base[y][x]&&base[y][x].code===oldCode)base[y][x]=targetColor;
+  }
+  hasSwaps=true;
+  renderProject(base,w,h,scale,boardW,boardH);
+ }
  $('summary').innerHTML=[...counts.values()].sort((a,b)=>b.count-a.count).map(v=>{
-  const options=sortedPalette.map(p=>`<option value="${esc(p.code)}"${p.code===v.color.code?' selected':''}>${esc(p.code)} (${esc(p.name)})</option>`).join('');
-  return `<div class="swatch summary-swatch"><div class="swatch-info"><span class="chip" style="background:${v.color.hex}"></span><span><b>${esc(v.color.code)}</b><br><small>${v.count} peças · ${esc(v.color.name)}</small></span></div><select class="swap-select" data-old="${esc(v.color.code)}" title="Trocar esta cor">${v.color.code.startsWith('#')?`<option value="" selected>Trocar...</option>`:''}${options}</select></div>`;
+  const suggestions=getSuggestions(v.color);
+  const suggOpts=suggestions.map(p=>`<option value="${esc(p.code)}">${esc(p.code)} (${esc(p.name)})</option>`).join('');
+  const allOpts=sortedPalette.map(p=>`<option value="${esc(p.code)}"${p.code===v.color.code?' selected':''}>${esc(p.code)} (${esc(p.name)})</option>`).join('');
+  const pills=suggestions.map(p=>`<button type="button" class="suggest-pill" data-old="${esc(v.color.code)}" data-new="${esc(p.code)}" title="Trocar ${esc(v.color.code)} por ${esc(p.code)} (${esc(p.name)})"><span class="mini-chip" style="background:${p.hex}"></span>${esc(p.code)}</button>`).join('');
+  return `<div class="swatch summary-swatch"><div class="swatch-top"><div class="swatch-info"><span class="chip" style="background:${v.color.hex}"></span><span><b>${esc(v.color.code)}</b><br><small>${v.count} peças · ${esc(v.color.name)}</small></span></div><select class="swap-select" data-old="${esc(v.color.code)}" title="Trocar esta cor">${v.color.code.startsWith('#')?`<option value="" selected>Trocar...</option>`:''}<optgroup label="Sugestões próximas">${suggOpts}</optgroup><optgroup label="Todas as cores">${allOpts}</optgroup></select></div><div class="suggest-row"><small>Sugestões:</small>${pills}</div></div>`;
  }).join('');
  $('summary').querySelectorAll('.swap-select').forEach(sel=>{
-  sel.onchange=()=>{
-   const oldCode=sel.dataset.old,newCode=sel.value;
-   if(!newCode||newCode===oldCode)return;
-   const targetColor=palette.find(p=>p.code===newCode);
-   if(!targetColor)return;
-   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    if(base[y][x]&&base[y][x].code===oldCode)base[y][x]=targetColor;
-   }
-   hasSwaps=true;
-   $('resetSwaps').style.display='inline-block';
-   renderProject(base,w,h,scale,boardW,boardH);
-  };
+  sel.onchange=()=>applySwap(sel.dataset.old,sel.value);
+ });
+ $('summary').querySelectorAll('.suggest-pill').forEach(btn=>{
+  btn.onclick=()=>applySwap(btn.dataset.old,btn.dataset.new);
  });
  $('resetSwaps').style.display=hasSwaps?'inline-block':'none';
  $('download').disabled=false;$('csv').disabled=false;
@@ -962,6 +986,7 @@ function convert(){
   }
  }
  originalBase=base.map(row=>row.slice());
+ origRgbGrid=cellRgb;
  hasSwaps=false;
  renderProject(base,w,h,scale,boardW,boardH);
 }
