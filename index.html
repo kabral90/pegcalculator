@@ -485,17 +485,51 @@ function rgbToLab(rgb){
   (0.0259040371*l+0.7827717662*m-0.8086757660*s)*100
  ];
 }
-function oklabDist(lab1,lab2){
+function rgbToCieLab([r,g,b]){
+ [r,g,b]=[r,g,b].map(v=>{v/=255;return v>0.04045?((v+0.055)/1.055)**2.4:v/12.92;});
+ const x=(0.4124564*r+0.3575761*g+0.1804375*b)/0.95047;
+ const y=(0.2126729*r+0.7151522*g+0.0721750*b)/1.00000;
+ const z=(0.0193339*r+0.1191920*g+0.9503041*b)/1.08883;
+ const f=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;
+ const fx=f(x),fy=f(y),fz=f(z);
+ return [116*fy-16,500*(fx-fy),200*(fy-fz)];
+}
+function ciede2000(lab1,lab2,kL=0.8,kC=1.0,kH=1.2){
  const [L1,a1,b1]=lab1,[L2,a2,b2]=lab2;
  const C1=Math.hypot(a1,b1),C2=Math.hypot(a2,b2);
- let dH=Math.abs(Math.atan2(b1,a1)-Math.atan2(b2,a2));
- if(dH>Math.PI)dH=2*Math.PI-dH;
- const hueDiff=2*Math.sqrt(C1*C2)*Math.sin(dH/2);
- return ((L1-L2)*0.7)**2+((C1-C2)*0.9)**2+(hueDiff*1.8)**2;
+ const Cbar=(C1+C2)/2,Cbar7=Cbar**7;
+ const G=0.5*(1-Math.sqrt(Cbar7/(Cbar7+25**7)));
+ const a1p=(1+G)*a1,a2p=(1+G)*a2;
+ const C1p=Math.hypot(a1p,b1),C2p=Math.hypot(a2p,b2);
+ const h1p=(Math.atan2(b1,a1p)*180/Math.PI+360)%360;
+ const h2p=(Math.atan2(b2,a2p)*180/Math.PI+360)%360;
+ const dLp=L2-L1,dCp=C2p-C1p;
+ let dhp=0;
+ if(C1p*C2p!==0){
+  dhp=h2p-h1p;
+  if(dhp>180)dhp-=360;
+  else if(dhp<-180)dhp+=360;
+ }
+ const dHp=2*Math.sqrt(C1p*C2p)*Math.sin((dhp*Math.PI/180)/2);
+ const Lbarp=(L1+L2)/2,Cbarp=(C1p+C2p)/2;
+ let Hbarp=h1p+h2p;
+ if(C1p*C2p===0)Hbarp=h1p+h2p;
+ else if(Math.abs(h1p-h2p)<=180)Hbarp/=2;
+ else if(h1p+h2p<360)Hbarp=(Hbarp+360)/2;
+ else Hbarp=(Hbarp-360)/2;
+ const T=1-0.17*Math.cos((Hbarp-30)*Math.PI/180)+0.24*Math.cos((2*Hbarp)*Math.PI/180)+0.32*Math.cos((3*Hbarp+6)*Math.PI/180)-0.20*Math.cos((4*Hbarp-63)*Math.PI/180);
+ const dTheta=30*Math.exp(-(((Hbarp-275)/25)**2));
+ const Cbarp7=Cbarp**7;
+ const RC=2*Math.sqrt(Cbarp7/(Cbarp7+25**7));
+ const SL=1+(0.015*((Lbarp-50)**2))/Math.sqrt(20+((Lbarp-50)**2));
+ const SC=1+0.045*Cbarp;
+ const SH=1+0.015*Cbarp*T;
+ const RT=-Math.sin(2*dTheta*Math.PI/180)*RC;
+ return (dLp/(kL*SL))**2+(dCp/(kC*SC))**2+(dHp/(kH*SH))**2+RT*(dCp/(kC*SC))*(dHp/(kH*SH));
 }
 function parsePalette(){
  const lines=$('paletteText').value.split(/\r?\n/); const p=[];
- for(const line of lines){if(!line.trim())continue;const parts=line.split(';').map(x=>x.trim());if(parts.length<2||!/^#[0-9a-f]{6}$/i.test(parts[1]))continue;const rgb=hexRgb(parts[1]);p.push({code:parts[0],hex:parts[1].toUpperCase(),name:parts[2]||parts[0],rgb,lab:rgbToLab(rgb)});}
+ for(const line of lines){if(!line.trim())continue;const parts=line.split(';').map(x=>x.trim());if(parts.length<2||!/^#[0-9a-f]{6}$/i.test(parts[1]))continue;const rgb=hexRgb(parts[1]);p.push({code:parts[0],hex:parts[1].toUpperCase(),name:parts[2]||parts[0],rgb,lab:rgbToLab(rgb),cie:rgbToCieLab(rgb)});}
  return p;
 }
 function hexRgb(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));}
@@ -568,10 +602,10 @@ $('convert').onclick=convert;
 ['width','maxH','scale','boardW','boardH','ignoreBg','blockSize','mergeColors','colorMode'].forEach(id=>$(id).addEventListener('change',()=>{if(sourceImage)convert();}));
 $('pixelMode').addEventListener('change',()=>{$('customBlockWrap').style.display=$('pixelMode').value==='custom'?'block':'none';if(sourceImage)convert();});
 function nearest(rgb){
- const lab=rgbToLab(rgb);
+ const cie=rgbToCieLab(rgb);
  let best=null,dist=Infinity;
  for(const c of palette){
-  const d=oklabDist(lab,c.lab);
+  const d=ciede2000(cie,c.cie);
   if(d<dist){dist=d;best=c;}
  }
  return best;
@@ -876,7 +910,7 @@ function convert(){
   for(let i=0;i<clusters.length;i++){
    const cl=clusters[i].lab;
    const d=Math.hypot(lab[0]-cl[0],lab[1]-cl[1],lab[2]-cl[2]);
-   if(d<=5.5&&d<bestD){bestD=d;bestIdx=i;}
+   if(d<=2.2&&d<bestD){bestD=d;bestIdx=i;}
   }
   if(bestIdx>=0){
    const cl=clusters[bestIdx];
@@ -896,7 +930,7 @@ function convert(){
   const hex='#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
   if(!exactCache.has(hex)){
    const ref=nearest(rgb);
-   exactCache.set(hex,{code:hex,hex,name:ref?`Mais próxima: ${ref.code} (${ref.name})`:'Cor da imagem',rgb,lab:rgbToLab(rgb)});
+   exactCache.set(hex,{code:hex,hex,name:ref?`Mais próxima: ${ref.code} (${ref.name})`:'Cor da imagem',rgb,lab:rgbToLab(rgb),cie:rgbToCieLab(rgb)});
   }
   return exactCache.get(hex);
  }
@@ -914,7 +948,7 @@ function convert(){
    for(let j=0;j<i;j++){
     const k=used[j];
     if(remap.has(k.color.code))continue;
-    const dist=Math.sqrt(oklabDist(u.color.lab,k.color.lab));
+    const dist=Math.sqrt(ciede2000(u.color.cie,k.color.cie));
     if(mergeThresh<=12&&dist>5&&u.count>Math.max(6,k.count*0.25))continue;
     if(dist<=mergeThresh&&dist<bestDist){bestDist=dist;bestTarget=k.color;}
    }
