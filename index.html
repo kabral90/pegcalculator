@@ -25,6 +25,9 @@ canvas{image-rendering:pixelated;display:block;max-width:100%;max-height:68vh;wi
 .kit-pill.active{background:#2459c4;color:white}
 .kit-search{width:190px!important;padding:6px 10px!important;font-size:13px}
 .swatch{display:flex;align-items:center;gap:8px;border:1px solid #e2e6ed;border-radius:8px;padding:8px;font-size:13px}
+.summary-swatch{justify-content:space-between;flex-wrap:wrap}
+.summary-swatch .swatch-info{display:flex;align-items:center;gap:8px;min-width:0}
+.swap-select{width:auto!important;max-width:145px;padding:5px 8px!important;font-size:12px;background:#f8f9fc!important}
 .chip{width:25px;height:25px;border:1px solid #0002;border-radius:5px;flex:none}
 textarea{min-height:130px;font-family:ui-monospace,monospace;font-size:12px}
 table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:8px;border-bottom:1px solid #e8ebf1}th{background:#f5f7fb;position:sticky;top:0}
@@ -113,13 +116,16 @@ input[type=range]{width:100%;accent-color:#2459c4;cursor:pointer}
  <section class="panel">
   <h3>Resumo de cores</h3>
   <div id="summary" class="hint">Importe uma imagem e clique em Converter.</div>
-  <div style="margin-top:14px"><button id="csv" class="secondary" disabled>Baixar lista de peças (CSV)</button></div>
+  <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+   <button id="csv" class="secondary" disabled>Baixar lista de peças (CSV)</button>
+   <button id="resetSwaps" class="secondary" style="display:none">Resetar trocas</button>
+  </div>
  </section>
 </div>
 
 <section class="panel">
  <h3>Tabela de cores / códigos</h3>
- <p class="hint">Edite a tabela para inserir as cores reais da sua coleção. Formato: CÓDIGO;#HEX;NOME opcional. O conversor escolhe a cor mais próxima por RGB.</p>
+ <p class="hint">Edite a tabela para inserir as cores reais da sua coleção. Formato: CÓDIGO;#HEX;NOME opcional. O conversor escolhe a cor mais próxima preservando o matiz (OKLCh).</p>
  <textarea id="paletteText" spellcheck="false">H01;#FDFBFF;Kit 1
 B08;#1C9C4F;Kit 1
 B05;#35E352;Kit 1
@@ -467,7 +473,7 @@ D26;#DFC2F8;Kit 11</textarea>
 </div>
 <script>
 const $=id=>document.getElementById(id);
-let sourceImage=null, result=null, palette=[];
+let sourceImage=null, result=null, palette=[], originalBase=null, hasSwaps=false;
 function rgbToLab(rgb){
  const [r,g,b]=rgb.map(v=>{v/=255;return v>0.04045?((v+0.055)/1.055)**2.4:v/12.92;});
  const l=Math.cbrt(0.4122214708*r+0.5363325363*g+0.0514459929*b);
@@ -478,6 +484,14 @@ function rgbToLab(rgb){
   (1.9779984951*l-2.4285922050*m+0.4505937099*s)*100,
   (0.0259040371*l+0.7827717662*m-0.8086757660*s)*100
  ];
+}
+function oklabDist(lab1,lab2){
+ const [L1,a1,b1]=lab1,[L2,a2,b2]=lab2;
+ const C1=Math.hypot(a1,b1),C2=Math.hypot(a2,b2);
+ let dH=Math.abs(Math.atan2(b1,a1)-Math.atan2(b2,a2));
+ if(dH>Math.PI)dH=2*Math.PI-dH;
+ const hueDiff=2*Math.sqrt(C1*C2)*Math.sin(dH/2);
+ return ((L1-L2)*0.7)**2+((C1-C2)*0.9)**2+(hueDiff*1.8)**2;
 }
 function parsePalette(){
  const lines=$('paletteText').value.split(/\r?\n/); const p=[];
@@ -553,7 +567,15 @@ $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Imag
 $('convert').onclick=convert;
 ['width','maxH','scale','boardW','boardH','ignoreBg','blockSize','mergeColors','colorMode'].forEach(id=>$(id).addEventListener('change',()=>{if(sourceImage)convert();}));
 $('pixelMode').addEventListener('change',()=>{$('customBlockWrap').style.display=$('pixelMode').value==='custom'?'block':'none';if(sourceImage)convert();});
-function nearest(rgb){const [L,a,b]=rgbToLab(rgb);let best=null,dist=Infinity;for(const c of palette){const [cL,ca,cb]=c.lab;const d=((L-cL)*0.6)**2+(a-ca)**2+(b-cb)**2;if(d<dist){dist=d;best=c;}}return best;}
+function nearest(rgb){
+ const lab=rgbToLab(rgb);
+ let best=null,dist=Infinity;
+ for(const c of palette){
+  const d=oklabDist(lab,c.lab);
+  if(d<dist){dist=d;best=c;}
+ }
+ return best;
+}
 function detectPixelGrid(img){
  const W=img.naturalWidth,H=img.naturalHeight;
  if(W<8||H<8)return null;
@@ -596,7 +618,6 @@ function detectPixelGrid(img){
   }
  }
  if(!best)return null;
- // Escolhe a menor grade que captura praticamente toda a energia dos picos (evita subdividir cada pixel em 2x2).
  const chosen=candidates.find(c=>c.ratio>=bestScore*0.92)||best;
  return {cols:chosen.cols,rows:chosen.rows,sX:chosen.sX,sY:chosen.sY,x0:0,y0:0,data:d,W,H};
 }
@@ -651,7 +672,6 @@ function detectChartGrid(img,boardW,boardH){
    }
   }
  }
- // Tenta detectar grade fina clara (ex.: linhas cinza/azul-claro de 1 em 1 célula).
  const scoreAxis=(isCol)=>{
   const len=isCol?W:H,span=isCol?H:W,sc=new Float64Array(len);
   for(let i=1;i<len-1;i++){
@@ -693,6 +713,64 @@ function detectChartGrid(img,boardW,boardH){
  const fCols=Math.max(1,Math.floor((W-x0)/chosen.sX)),fRows=Math.max(1,Math.floor((H-y0)/chosen.sY));
  return {cols:fCols,rows:fRows,sX:chosen.sX,sY:chosen.sY,x0,y0,data:d,W,H};
 }
+function renderProject(base,w,h,scale,boardW,boardH){
+ const finalW=w*scale,finalH=h*scale;const cell=18;
+ const boardsX=Math.ceil(finalW/boardW),boardsY=Math.ceil(finalH/boardH);
+ const viewW=boardsX*boardW,viewH=boardsY*boardH;
+ const offsetX=Math.floor((viewW-finalW)/2),offsetY=Math.floor((viewH-finalH)/2);
+ const canvas=$('grid');canvas.width=viewW*cell;canvas.height=viewH*cell;const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+ ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
+ if(cell>=10){
+  ctx.strokeStyle='#00000022';ctx.lineWidth=1;
+  for(let py=0;py<viewH;py++)for(let px=0;px<viewW;px++){ctx.strokeRect(px*cell+.5,py*cell+.5,cell-1,cell-1);}
+ }
+ const counts=new Map();const coords=new Map();let totalPieces=0;
+ for(let y=0;y<finalH;y++)for(let x=0;x<finalW;x++){
+  const c=base[Math.floor(y/scale)][Math.floor(x/scale)];
+  if(!c)continue;
+  const gx=offsetX+x,gy=offsetY+y;
+  ctx.fillStyle=c.hex;ctx.fillRect(gx*cell,gy*cell,cell,cell);
+  if(cell>=10){ctx.strokeStyle='#00000022';ctx.lineWidth=1;ctx.strokeRect(gx*cell+.5,gy*cell+.5,cell-1,cell-1);}
+  const key=c.code;if(!counts.has(key)){counts.set(key,{color:c,count:0});coords.set(key,[]);}counts.get(key).count++;coords.get(key).push(`${x+1},${y+1}`);totalPieces++;
+ }
+ ctx.save();ctx.strokeStyle='#202532';ctx.lineWidth=Math.max(2,cell*.12);ctx.setLineDash([cell*.35,cell*.2]);
+ for(let x=boardW;x<viewW;x+=boardW){ctx.beginPath();ctx.moveTo(x*cell,0);ctx.lineTo(x*cell,viewH*cell);ctx.stroke();}
+ for(let y=boardH;y<viewH;y+=boardH){ctx.beginPath();ctx.moveTo(0,y*cell);ctx.lineTo(viewW*cell,y*cell);ctx.stroke();}
+ ctx.restore();
+ result={w:finalW,h:finalH,viewW,viewH,offsetX,offsetY,cell,counts,coords,scale,baseW:w,baseH:h,boardW,boardH,boardsX,boardsY,base};
+ $('dimensions').textContent=`${finalW} × ${finalH}`;$('total').textContent=totalPieces.toLocaleString('pt-BR');
+ $('physicalW').textContent=`${(finalW*2.6/10).toFixed(2)} cm`;$('physicalH').textContent=`${(finalH*2.6/10).toFixed(2)} cm`;
+ $('boardCount').textContent=(boardsX*boardsY).toLocaleString('pt-BR');
+ $('boardLayout').textContent=`${boardsX} × ${boardsY}`;
+ const sortedPalette=[...palette].sort((a,b)=>a.code.localeCompare(b.code,'pt-BR',{numeric:true}));
+ $('summary').innerHTML=[...counts.values()].sort((a,b)=>b.count-a.count).map(v=>{
+  const options=sortedPalette.map(p=>`<option value="${esc(p.code)}"${p.code===v.color.code?' selected':''}>${esc(p.code)} (${esc(p.name)})</option>`).join('');
+  return `<div class="swatch summary-swatch"><div class="swatch-info"><span class="chip" style="background:${v.color.hex}"></span><span><b>${esc(v.color.code)}</b><br><small>${v.count} peças · ${esc(v.color.name)}</small></span></div><select class="swap-select" data-old="${esc(v.color.code)}" title="Trocar esta cor">${v.color.code.startsWith('#')?`<option value="" selected>Trocar...</option>`:''}${options}</select></div>`;
+ }).join('');
+ $('summary').querySelectorAll('.swap-select').forEach(sel=>{
+  sel.onchange=()=>{
+   const oldCode=sel.dataset.old,newCode=sel.value;
+   if(!newCode||newCode===oldCode)return;
+   const targetColor=palette.find(p=>p.code===newCode);
+   if(!targetColor)return;
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    if(base[y][x]&&base[y][x].code===oldCode)base[y][x]=targetColor;
+   }
+   hasSwaps=true;
+   $('resetSwaps').style.display='inline-block';
+   renderProject(base,w,h,scale,boardW,boardH);
+  };
+ });
+ $('resetSwaps').style.display=hasSwaps?'inline-block':'none';
+ $('download').disabled=false;$('csv').disabled=false;
+ updateCostSheet();
+}
+$('resetSwaps').onclick=()=>{
+ if(!originalBase||!result)return;
+ const restored=originalBase.map(row=>row.slice());
+ hasSwaps=false;
+ renderProject(restored,result.baseW,result.baseH,result.scale,result.boardW,result.boardH);
+};
 function convert(){
  if(!sourceImage)return;if(!palette.length)renderPalette();if(!palette.length){alert('Adicione pelo menos uma cor válida à tabela.');return;}
  const scale=Math.max(1,Math.min(20,parseInt($('scale').value)||1));
@@ -725,7 +803,7 @@ function convert(){
    const px=Math.min(W-1,Math.max(0,Math.floor((x0+x1)/2))),py=Math.min(H-1,Math.max(0,Math.floor((y0+y1)/2)));
    const i=(py*W+px)*4;return [d[i],d[i+1],d[i+2],d[i+3]];
   }
-  const padX=cw>=6?cw*0.16:0,padY=ch>=6?ch*0.16:0;
+  const padX=cw>=4?cw*0.25:0,padY=ch>=4?ch*0.25:0;
   const sx=Math.max(0,Math.floor(x0+padX)),ex=Math.min(W-1,Math.floor(x1-padX));
   const sy=Math.max(0,Math.floor(y0+padY)),ey=Math.min(H-1,Math.floor(y1-padY));
   const buckets=new Map();
@@ -779,8 +857,6 @@ function convert(){
    }
   }
  }
- // Limpeza automática de ruído de compressão JPG/anti-aliasing em OKLab (dE <= 5.5):
- // agrupa apenas micro-variações imperceptíveis da mesma cor sem alterar nenhuma cor real.
  const cellRgb=Array.from({length:h},()=>new Array(w).fill(null));
  const rawFreq=new Map(),rawRgbMap=new Map();
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -838,8 +914,7 @@ function convert(){
    for(let j=0;j<i;j++){
     const k=used[j];
     if(remap.has(k.color.code))continue;
-    const [L1,a1,b1]=u.color.lab,[L2,a2,b2]=k.color.lab;
-    const dist=Math.hypot((L1-L2)*0.6,a1-a2,b1-b2);
+    const dist=Math.sqrt(oklabDist(u.color.lab,k.color.lab));
     if(mergeThresh<=12&&dist>5&&u.count>Math.max(6,k.count*0.25))continue;
     if(dist<=mergeThresh&&dist<bestDist){bestDist=dist;bestTarget=k.color;}
    }
@@ -849,40 +924,9 @@ function convert(){
    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=base[y][x];if(c&&remap.has(c.code))base[y][x]=remap.get(c.code);}
   }
  }
- const finalW=w*scale,finalH=h*scale;const cell=18;
- const boardsX=Math.ceil(finalW/boardW),boardsY=Math.ceil(finalH/boardH);
- // A prévia mostra a(s) placa(s) inteira(s) com o projeto centralizado no meio.
- const viewW=boardsX*boardW,viewH=boardsY*boardH;
- const offsetX=Math.floor((viewW-finalW)/2),offsetY=Math.floor((viewH-finalH)/2);
- const canvas=$('grid');canvas.width=viewW*cell;canvas.height=viewH*cell;const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
- ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
- // Grade uniforme do pegboard ao fundo, igual às células brancas.
- if(cell>=10){
-  ctx.strokeStyle='#00000022';ctx.lineWidth=1;
-  for(let py=0;py<viewH;py++)for(let px=0;px<viewW;px++){ctx.strokeRect(px*cell+.5,py*cell+.5,cell-1,cell-1);}
- }
- const counts=new Map();const coords=new Map();let totalPieces=0;
- for(let y=0;y<finalH;y++)for(let x=0;x<finalW;x++){
-  const c=base[Math.floor(y/scale)][Math.floor(x/scale)];
-  if(!c)continue;
-  const gx=offsetX+x,gy=offsetY+y;
-  ctx.fillStyle=c.hex;ctx.fillRect(gx*cell,gy*cell,cell,cell);
-  if(cell>=10){ctx.strokeStyle='#00000022';ctx.lineWidth=1;ctx.strokeRect(gx*cell+.5,gy*cell+.5,cell-1,cell-1);}
-  const key=c.code;if(!counts.has(key)){counts.set(key,{color:c,count:0});coords.set(key,[]);}counts.get(key).count++;coords.get(key).push(`${x+1},${y+1}`);totalPieces++;
- }
- // Delimita os pegboards completos na prévia.
- ctx.save();ctx.strokeStyle='#202532';ctx.lineWidth=Math.max(2,cell*.12);ctx.setLineDash([cell*.35,cell*.2]);
- for(let x=boardW;x<viewW;x+=boardW){ctx.beginPath();ctx.moveTo(x*cell,0);ctx.lineTo(x*cell,viewH*cell);ctx.stroke();}
- for(let y=boardH;y<viewH;y+=boardH){ctx.beginPath();ctx.moveTo(0,y*cell);ctx.lineTo(viewW*cell,y*cell);ctx.stroke();}
- ctx.restore();
- result={w:finalW,h:finalH,viewW,viewH,offsetX,offsetY,cell,counts,coords,scale,baseW:w,baseH:h,boardW,boardH,boardsX,boardsY,base};
- $('dimensions').textContent=`${finalW} × ${finalH}`;$('total').textContent=totalPieces.toLocaleString('pt-BR');
- $('physicalW').textContent=`${(finalW*2.6/10).toFixed(2)} cm`;$('physicalH').textContent=`${(finalH*2.6/10).toFixed(2)} cm`;
- $('boardCount').textContent=(boardsX*boardsY).toLocaleString('pt-BR');
- $('boardLayout').textContent=`${boardsX} × ${boardsY}`;
- $('summary').innerHTML=[...counts.values()].sort((a,b)=>b.count-a.count).map(v=>`<div class="swatch"><span class="chip" style="background:${v.color.hex}"></span><span><b>${esc(v.color.code)}</b><br><small>${v.count} peças · ${esc(v.color.name)}</small></span></div>`).join('');
- $('download').disabled=false;$('csv').disabled=false;
- updateCostSheet();
+ originalBase=base.map(row=>row.slice());
+ hasSwaps=false;
+ renderProject(base,w,h,scale,boardW,boardH);
 }
 $('grid').addEventListener('mousemove',e=>{if(!result)return;const r=e.target.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)*e.target.width/r.width/result.cell);const y=Math.floor((e.clientY-r.top)*e.target.height/r.height/result.cell);if(x<0||y<0||x>=result.viewW||y>=result.viewH)return;const ax=x-result.offsetX,ay=y-result.offsetY;const c=(ax>=0&&ay>=0&&ax<result.w&&ay<result.h)?result.base[Math.floor(ay/result.scale)][Math.floor(ax/result.scale)]:null;if(!c){$('hoverInfo').textContent=`Placa: coluna ${x+1}, linha ${y+1} (pino livre).`;return;}$('hoverInfo').innerHTML=`<span class="chip" style="display:inline-block;width:14px;height:14px;vertical-align:middle;margin-right:5px;background:${c.hex}"></span><b>${esc(c.code)}</b> (${esc(c.name)}) · <code>${c.hex}</code> · RGB(${c.rgb.join(', ')}) · Arte: ${ax+1},${ay+1} · Placa: ${x+1},${y+1}`;});
 $('download').onclick=()=>{const a=document.createElement('a');a.download='projeto-hamabeads.png';a.href=$('grid').toDataURL('image/png');a.click();};
